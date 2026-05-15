@@ -1,0 +1,4405 @@
+---
+title: "ISPARK  Baseline Survey - Data Analysis"
+author: "NjambiW"
+format: html
+editor: visual
+---
+
+## 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+
+```{r}
+#| label: setup
+#| include: false
+
+knitr::opts_chunk$set(
+  echo = FALSE,        # hide R code
+  message = FALSE,     # hide package messages
+  warning = FALSE,     # hide warnings
+  results = "hide",    # hide printed results/tables/text output
+  fig.show = "hide"    # hide plots/figures
+)
+```
+
+
+## Clear the environment
+
+```{r}
+
+rm(list = ls())
+
+```
+
+## Loading necessary libraries
+
+```{r, include=FALSE}
+
+# Install pacman if not already installed
+
+if (!requireNamespace("pacman", quietly = TRUE)) install.packages("pacman")
+
+# Load and/or install all required packages using pacman
+
+pacman::p_load(
+  readxl,   # To read Excel files
+  # dplyr,    # For data manipulation
+  sf,       # For spatial (GIS) operations
+  dbscan,    # For density-based spatial clustering
+  tidyverse, Hmisc, labelled, magrittr, datawizard, gtsummary, gt, kableExtra, 
+  flextable, splitstackshape, lubridate, foreign, haven, codebook, summarytools, gsheet, knitr, writexl,
+  leaflet, RColorBrewer, janitor, ggalluvial, scales, patchwork
+)
+# tidyverse includes the dplyr, ggplot2, tidyr, readr, stringr, forcats, tibble packages
+
+```
+
+## Set the working directory
+
+```{r, include=FALSE}
+# Set working directory
+
+setwd("C:\\Users\\awanjau\\OneDrive - CGIAR\\Alliance\\Alliance_2024\\Ispark\\iSPARK_BaselineSurvey_DataAnalysis\\iSPARK_BaselineSurvey_DataAnalysis_v0")
+      
+```
+
+## Loading data
+
+```{r, include=FALSE}
+
+load("C:\\Users\\awanjau\\OneDrive - CGIAR\\Alliance\\Alliance_2024\\Ispark\\iSPARK_BaselineSurvey_DataCleaning_Folder2\\iSPARK_BaselineSurvey_DataCleaning_ParentData_WithAllIds\\ispark_bl_data_clean.RData")
+
+load("C:\\Users\\awanjau\\OneDrive - CGIAR\\Alliance\\Alliance_2024\\Ispark\\iSPARK_BaselineSurvey_DataCleaning_Folder2\\iSPARK_BaselineSurvey_DataCleaning_livestock\\ispark_bl_lstock_clean.RData")
+
+load("C:\\Users\\awanjau\\OneDrive - CGIAR\\Alliance\\Alliance_2024\\Ispark\\iSPARK_BaselineSurvey_DataCleaning_Folder2\\iSPARK_BaselineSurvey_DataCleaning_received_cis_repeat\\ispark_bl_received_cis_clean.RData")
+```
+
+```{r}
+dim(ispark_bl_data_clean)
+```
+
+# Data analysis
+
+```{r}
+# Gender of hhh by subcounty
+
+ctable(x = ispark_bl_data_clean$A2, 
+       y = ispark_bl_data_clean$B3, 
+       prop = "r")   # Show row proportions
+```
+
+```{r}
+# Age of hhh by subcounty
+
+ctable(x = ispark_bl_data_clean$A2, 
+       y = ispark_bl_data_clean$B2, 
+       prop = "r")   # Show row proportions
+```
+
+```{r}
+# Education of hhh by subcounty
+
+ctable(x = ispark_bl_data_clean$A2, 
+       y = ispark_bl_data_clean$B7, 
+       prop = "r"#,
+       #totals = FALSE,    # no row/column totals
+       #format = "perc"    # show only percentages, no counts
+       )   
+```
+
+```{r}
+# Education of female hhh by subcounty
+
+ispark_bl_data_female <- ispark_bl_data_clean |> 
+  filter(B3 == "Female")
+dim(ispark_bl_data_female)
+
+
+ctable(x = ispark_bl_data_female$A2, 
+       y = ispark_bl_data_female$B7, 
+       prop = "r"#,
+       #totals = FALSE,    # no row/column totals
+       #format = "perc"    # show only percentages, no counts
+       )   
+```
+
+```{r}
+# Education of male hhh by subcounty
+
+ispark_bl_data_male <- ispark_bl_data_clean |> 
+  filter(B3 == "Male")
+dim(ispark_bl_data_male)
+
+
+ctable(x = ispark_bl_data_male$A2, 
+       y = ispark_bl_data_male$B7, 
+       prop = "r"#,
+       #totals = FALSE,    # no row/column totals
+       #format = "perc"    # show only percentages, no counts
+       )   
+```
+
+```{r}
+# Education of male hhh by subcounty - without NAs
+
+ispark_bl_data_male_noNa <- ispark_bl_data_clean |> 
+  #filter(B3 == "Male")
+  filter(B3 == "Male" & !is.na(A2) & !is.na(B7))
+dim(ispark_bl_data_male_noNa)
+
+
+ctable(x = ispark_bl_data_male_noNa$A2, 
+       y = ispark_bl_data_male_noNa$B7, 
+       prop = "r"#,
+       #totals = FALSE,    # no row/column totals
+       #format = "perc"    # show only percentages, no counts
+       )   
+```
+
+```{r}
+# In 2024, was any member of your household employed or running a business to earn income?
+
+ctable(x = ispark_bl_data_clean$A2, 
+       y = ispark_bl_data_clean$B8, 
+       prop = "r")   # Show row proportions
+```
+
+```{r}
+# female
+# In 2024, was any member of your household employed or running a business to earn income?
+
+ctable(x = ispark_bl_data_female$A2, 
+       y = ispark_bl_data_female$B8, 
+       prop = "r")   # Show row proportions
+```
+
+```{r}
+# male
+# In 2024, was any member of your household employed or running a business to earn income?
+
+ctable(x = ispark_bl_data_male$A2, 
+       y = ispark_bl_data_male$B8, 
+       prop = "r")   # Show row proportions
+```
+
+```{r}
+# Did any member of your household have access to credit at any time in 2024?
+
+ctable(x = ispark_bl_data_clean$A2, 
+       y = ispark_bl_data_clean$B9, 
+       prop = "r")   # Show row proportions
+```
+
+```{r}
+# Female
+# Did any member of your household have access to credit at any time in 2024?
+
+ctable(x = ispark_bl_data_female$A2, 
+       y = ispark_bl_data_female$B9, 
+       prop = "r")   # Show row proportions
+```
+
+```{r}
+# Male
+# Did any member of your household have access to credit at any time in 2024?
+
+ctable(x = ispark_bl_data_male$A2, 
+       y = ispark_bl_data_male$B9, 
+       prop = "r")   # Show row proportions
+```
+
+```{r}
+# Household size by subcounty
+
+ispark_bl_data_clean %>%
+  group_by(A2) %>%
+  summarise(avg_hhsize = round(mean(B4, na.rm = TRUE),1)
+            )
+```
+
+```{r}
+# female
+# Household size by subcounty
+
+ispark_bl_data_female %>%
+  group_by(A2) %>%
+  summarise(avg_hhsize = round(mean(B4, na.rm = TRUE),1)
+        
+            )
+```
+
+```{r}
+# male
+# Household size by subcounty
+
+ispark_bl_data_male %>%
+  group_by(A2) %>%
+  summarise(avg_hhsize = round(mean(B4, na.rm = TRUE),1)
+        
+            )
+```
+
+# Land
+
+```{r}
+# C1. What is the total size of the land you owned in 2024 (in acres)?
+
+ispark_bl_data_clean %>%
+  group_by(A2) %>%
+  summarise(mean_total_land = round(mean(C1, na.rm = TRUE),1)
+            )
+```
+
+```{r}
+# female
+# C1. What is the total size of the land you owned in 2024 (in acres)?
+
+ispark_bl_data_female %>%
+  group_by(A2) %>%
+  summarise(mean_total_land = round(mean(C1, na.rm = TRUE),1)
+            )
+```
+
+```{r}
+# male
+# C1. What is the total size of the land you owned in 2024 (in acres)?
+
+ispark_bl_data_male %>%
+  group_by(A2) %>%
+  summarise(mean_total_land = round(mean(C1, na.rm = TRUE),1)
+            )
+```
+
+```{r}
+#
+
+ispark_bl_data_clean %>%
+  group_by(A2) %>%
+  summarise(
+    mean_total_land = round(mean(C1, na.rm = TRUE),1),
+    mean_crop_land = round(mean(C1_1, na.rm = TRUE),1),
+    mean_rentout_land = round(mean(C1_2, na.rm = TRUE),1),
+    mean_land_used = round(mean(land_used, na.rm = TRUE),1)
+    
+    
+
+            
+            )
+```
+
+```{r}
+#
+
+ispark_bl_data_clean %>%
+  filter(C1_3 == "Yes") |> 
+  group_by(A2) %>%
+  summarise(
+    mean_rentin_land = round(mean(C1_4, na.rm = TRUE),1)
+   
+            )
+```
+
+# Crops
+
+```{r, include=TRUE}
+
+# Convert column names of irrig_type to a vector
+
+crop_cols <- ispark_bl_data_clean |> 
+  select(starts_with("C2_")) |> 
+  select(-c(C2_Other_sp, C2_1, C2_cassava_qtty, C2_cassava_qtty_is0, C2_cassava_unit))
+ # names()
+  
+# names(ispark_bl_irrig_c_clean)[5:12]
+
+# Step 2: Compute total_cases — households that grew at least one crop
+total_cases <- crop_cols |>
+  rowSums(na.rm = TRUE) |>             # sum across crops per household
+  is_greater_than(0) |>                # logical vector: TRUE if they grew any crop
+  sum()                                # count how many TRUEs
+
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_crop <- data.frame(
+  crop_cats = names(crop_cols),
+  crop_freq = colSums(crop_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra crop.
+  total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any crop at all? It's constant across all rows but essential for correct % calculation. it’s the same across all crops in the summary table.
+  crop_Pct.of.Resp = round((colSums(crop_cols, na.rm = TRUE) / sum(crop_cols, na.rm = TRUE)) * 100, 1),
+  crop_Pct.of.Cases = round((colSums(crop_cols, na.rm = TRUE) / nrow(crop_cols)) * 100, 1)
+)
+
+data_crop
+
+# Replace shortened crop levels/values with readable values
+
+data_crop <- data_crop %>% 
+  mutate(
+    crop_cats = str_remove(crop_cats, "^C2_"),
+    crop_cats = fct_reorder(crop_cats, crop_Pct.of.Cases) # Sort for plotting only
+  ) |> 
+  
+  arrange(desc(crop_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_crop, "data_crop_summary.xlsx")
+
+data_crop
+
+```
+
+# Livestock
+
+```{r, include=TRUE}
+
+# Convert column names of irrig_type to a vector
+
+lstock_cols <- ispark_bl_data_clean |> 
+  select(starts_with("C5_")) |> 
+  select(-c(C5_Other_sp, C5_1))
+ # names()
+  
+# names(ispark_bl_irrig_c_clean)[5:12]
+
+# Step 2: Compute total_cases — households that grew at least one lstock
+# total_cases <- lstock_cols |>
+#   rowSums(na.rm = TRUE) |>             # sum across lstocks per household
+#   is_greater_than(0) |>                # logical vector: TRUE if they grew any lstock
+#   sum()                                # count how many TRUEs
+
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_lstock <- data.frame(
+  lstock_cats = names(lstock_cols),
+  lstock_freq = colSums(lstock_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra lstock.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any lstock at all? It's constant across all rows but essential for correct % calculation. it’s the same across all lstocks in the summary table.
+  lstock_Pct.of.Resp = round((colSums(lstock_cols, na.rm = TRUE) / sum(lstock_cols, na.rm = TRUE)) * 100, 1),
+  lstock_Pct.of.Cases = round((colSums(lstock_cols, na.rm = TRUE) / nrow(lstock_cols)) * 100, 1)
+)
+
+data_lstock
+
+# Replace shortened lstock levels/values with readable values
+
+data_lstock <- data_lstock %>% 
+  mutate(
+    lstock_cats = str_remove(lstock_cats, "^C5_"),
+    lstock_cats = fct_reorder(lstock_cats, lstock_Pct.of.Cases) # Sort for plotting only
+  ) |> 
+  
+  arrange(desc(lstock_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_lstock, "data_lstock_summary.xlsx")
+
+data_lstock
+
+
+```
+
+```{r}
+
+no_of_lstock_summary <- ispark_bl_lstock_clean %>%
+  filter(!is.na(C6) & !is.na(livename) & livename != "Kienyeji") |> 
+  group_by(livename) %>%
+  summarise(
+    avg_c6 = round(mean(C6, na.rm = TRUE), 1),
+    n_farmers = n()
+  ) |> 
+  
+  arrange(desc(n_farmers))
+
+write_xlsx(no_of_lstock_summary, "no_of_lstock_summary.xlsx")
+
+no_of_lstock_summary
+```
+
+# Income from agricultural sources
+
+```{r}
+# C6.1 In 2024, how much income did your household earn from selling crops?
+
+data_C6_1 <- ispark_bl_data_clean |> 
+  filter(!is.na(C6_1) & !is.na(B3))
+
+# Female
+
+ctable(x = data_C6_1$C6_1, 
+       y = data_C6_1$B3,
+       prop = "r"
+       # digits = 1,            # control decimals
+       # show.values = "n",     
+       # show.prop = TRUE,      # show proportions
+       # percent = FALSE        # 
+       )   # Show row proportions
+
+```
+
+```{r}
+# C6.2 In 2024, how much income did your household earn from selling livestock?
+
+data_C6_2 <- ispark_bl_data_clean |> 
+  filter(!is.na(C6_2) & !is.na(B3))
+
+# Female
+
+ctable(x = data_C6_2$C6_2, 
+       y = data_C6_2$B3,
+       prop = "r"
+       # digits = 1,            # control decimals
+       # show.values = "n",     
+       # show.prop = TRUE,      # show proportions
+       # percent = FALSE        # 
+       )   # Show row proportions
+
+```
+
+```{r}
+# C6.3 In 2024, how much income did your household earn from selling animal products (e.g., milk, eggs, manure)?
+data_C6_3 <- ispark_bl_data_clean |> 
+  filter(!is.na(C6_3) & !is.na(B3))
+
+# Female
+
+ctable(x = data_C6_3$C6_3, 
+       y = data_C6_3$B3,
+       prop = "r"
+       # digits = 1,            # control decimals
+       # show.values = "n",     
+       # show.prop = TRUE,      # show proportions
+       # percent = FALSE        # 
+       )   # Show row proportions
+
+```
+
+# Farming practices
+
+```{r, include=TRUE}
+
+# Convert column names of irrig_type to a vector
+
+farm_prac_cols <- ispark_bl_data_clean |> 
+  select(starts_with("D1_")) |> 
+  select(-c(D1_Other_sp, D1_a)) |> 
+  mutate(
+    D1_Irrigation = as.character(D1_Irrigation),
+    D1_Irrigation = case_when(
+      D1_Irrigation == "Yes" ~ "1",
+      D1_Irrigation == "No" ~ "0",
+      TRUE ~ D1_Irrigation
+  ),
+  
+  D1_Irrigation = as.integer(D1_Irrigation)       
+           )
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_farm_prac <- data.frame(
+  farm_prac_cats = names(farm_prac_cols),
+  farm_prac_freq = colSums(farm_prac_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra farm_prac.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any farm_prac at all? It's constant across all rows but essential for correct % calculation. it’s the same across all farm_pracs in the summary table.
+  farm_prac_Pct.of.Resp = round((colSums(farm_prac_cols, na.rm = TRUE) / sum(farm_prac_cols, na.rm = TRUE)) * 100, 1),
+  farm_prac_Pct.of.Cases = round((colSums(farm_prac_cols, na.rm = TRUE) / nrow(farm_prac_cols)) * 100, 1)
+)
+
+data_farm_prac
+
+# Replace shortened farm_prac levels/values with readable values
+
+data_farm_prac <- data_farm_prac %>% 
+  mutate(
+    farm_prac_cats = case_when(
+      farm_prac_cats == "D1_Org_fertilizer" ~ "Organic fertilizer",
+      farm_prac_cats == "D1_Inorg_fertilizers" ~ "Inorganic fertilizer",
+      farm_prac_cats == "D1_Intercropping"  ~ "Intercropping"  ,
+      farm_prac_cats == "D1_Irrigation"     ~ "Irrigation"  ,
+      farm_prac_cats == "D1_Push_Pull"    ~ "Push-pull"  ,
+      farm_prac_cats == "D1_Improved_seeds"  ~ "Improved seeds",
+      farm_prac_cats == "D1_Minimum_tillage"  ~ "Minimum tillage"   ,
+      farm_prac_cats == "D1_Agroforestry"    ~ "Agroforestry"  ,
+      farm_prac_cats == "D1_Crop_rotation"  ~ "Crop rotation"  ,
+      farm_prac_cats == "D1_Mulching"     ~ "Mulching"   ,
+      farm_prac_cats == "D1_Rainwater_Harvesting" ~ "Rainwater harvesting",
+      farm_prac_cats == "D1_Cover_crops" ~ "Cover crops"   ,
+      farm_prac_cats == "D1_Green_Manure" ~ "Green manure"     ,
+      farm_prac_cats == "D1_Residue_retention" ~ "Residue retention" ,
+      farm_prac_cats == "D1_Digital_advisory"  ~ "Digital advisory"  ,
+      farm_prac_cats == "D1_IPM"   ~ "Integrated Pest Management"   ,
+      farm_prac_cats == "D1_Rotational_Grazing" ~ "Rotational grazing",
+      farm_prac_cats == "D1_Terracing" ~ "Terracing"  ,
+      farm_prac_cats == "D1_Zero_grazing" ~ "Zero grazing"  ,
+      farm_prac_cats == "D1_Fodder_mgt" ~ "Fodder management",
+      
+      TRUE ~ farm_prac_cats
+    ),
+    
+    farm_prac_cats = fct_reorder(farm_prac_cats, farm_prac_Pct.of.Cases) # Sort for plotting only
+  ) |> 
+  
+  arrange(desc(farm_prac_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_farm_prac, "data_farm_prac_summary.xlsx")
+
+data_farm_prac
+
+
+```
+
+```{r}
+ names(farm_prac_cols)
+```
+
+# Organic fertilizers
+
+```{r, include=TRUE}
+
+# Convert column names of irrig_type to a vector
+
+org_fert_cols <- ispark_bl_data_clean |> 
+  filter(D1_Org_fertilizer == 1) |> 
+  select(starts_with("D2_1_")) |> 
+  select(-c(D2_1_Other_sp, D2_1_other)) 
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_org_fert <- data.frame(
+  org_fert_cats = names(org_fert_cols),
+  org_fert_freq = colSums(org_fert_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra org_fert.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any org_fert at all? It's constant across all rows but essential for correct % calculation. it’s the same across all org_ferts in the summary table.
+  org_fert_Pct.of.Resp = round((colSums(org_fert_cols, na.rm = TRUE) / sum(org_fert_cols, na.rm = TRUE)) * 100, 1),
+  org_fert_Pct.of.Cases = round((colSums(org_fert_cols, na.rm = TRUE) / nrow(org_fert_cols)) * 100, 1)
+)
+
+data_org_fert
+
+# Replace shortened org_fert levels/values with readable values
+
+data_org_fert <- data_org_fert %>% 
+  mutate(
+    org_fert_cats = case_when(
+      org_fert_cats == "D2_1_Farmyard_manure" ~ "Farmyard manure",
+      org_fert_cats == "D2_1_Poultry_manure" ~ "Poultry manure",
+      org_fert_cats == "D2_1_Green_manure"  ~ "Green manure"  ,
+      org_fert_cats == "D2_1_Compost"     ~ "Compost"  ,
+      
+      TRUE ~ org_fert_cats
+    ),
+    
+    org_fert_cats = fct_reorder(org_fert_cats, org_fert_Pct.of.Cases) # Sort for plotting only
+  ) |> 
+  
+  arrange(desc(org_fert_Pct.of.Cases))  # Sort for table output
+
+#write_xlsx(data_org_fert, "data_org_fert_summary.xlsx")
+
+data_org_fert
+
+
+```
+
+```{r, include=TRUE}
+
+# Convert column names of irrig_type to a vector
+
+transport_cols <- ispark_bl_data_clean |> 
+  filter(D1_Org_fertilizer == 1 & D2_1_Farmyard_manure == 1) |>
+  select(starts_with("transport_")) |> 
+  select(-c(transport_Other_sp, transport_other))       
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_transport <- data.frame(
+  transport_cats = names(transport_cols),
+  transport_freq = colSums(transport_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra transport.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any transport at all? It's constant across all rows but essential for correct % calculation. it’s the same across all transports in the summary table.
+  transport_Pct.of.Resp = round((colSums(transport_cols, na.rm = TRUE) / sum(transport_cols, na.rm = TRUE)) * 100, 1),
+  transport_Pct.of.Cases = round((colSums(transport_cols, na.rm = TRUE) / nrow(transport_cols)) * 100, 1)
+)
+
+data_transport
+
+# Replace shortened transport levels/values with readable values
+
+data_transport <- data_transport %>% 
+  mutate(
+    transport_cats = case_when(
+
+      transport_cats == "transport_Wheelbarrow" ~ "Wheelbarrow",
+      transport_cats == "transport_cart" ~ "Ox-cart / donkey-cart",
+      transport_cats == "transport_Bicycle"  ~ "Bicycle"  ,
+      transport_cats == "transport_Vehicle"     ~ "Vehicle / tractor"  ,
+      transport_cats == "transport_Headload"    ~ "Headload / carried by hand"  ,
+      
+      TRUE ~ transport_cats
+    ),
+    
+    transport_cats = fct_reorder(transport_cats, transport_Pct.of.Cases) # Sort for plotting only
+  ) |> 
+  
+  arrange(desc(transport_Pct.of.Cases))  # Sort for table output
+
+#write_xlsx(data_transport, "data_transport_summary.xlsx")
+
+data_transport
+
+
+```
+
+# Inorganic Fertilizer
+
+```{r}
+# Was there an input supplier selling inorganic fertilizers within a reasonable distance from your household in 2024?
+
+data_D3_aa <- ispark_bl_data_clean |> 
+  filter(D1_Inorg_fertilizers & !is.na(D3_aa) & !is.na(B3))
+
+#
+
+ctable(x = data_D3_aa$B3, 
+       y = data_D3_aa$D3_aa,
+       prop = "r"
+       # digits = 1,            # control decimals
+       # show.values = "n",     
+       # show.prop = TRUE,      # show proportions
+       # percent = FALSE        # 
+       )   # Show row proportions
+
+```
+
+```{r}
+# Approximately how far (in kilometers) was the nearest input supplier selling inorganic fertilizers from your household in 2024?
+  
+data_D3_aa_yes <- ispark_bl_data_clean |> 
+  filter(D3_aa == "Yes") |> 
+  filter(!is.na(D3_aa) & !is.na(B3))
+
+data_D3_aa_yes |> 
+  group_by(B3) %>%
+  summarise(
+     n = sum(!is.na(D3_bb)),  # count of non-missing values
+    min_dist = round(min(D3_bb, na.rm = TRUE),1),
+    avg_dist = round(mean(D3_bb, na.rm = TRUE),1),
+    sd_dist = round(sd(D3_bb, na.rm = TRUE),1),
+    median_dist = round(median(D3_bb, na.rm = TRUE),1),
+    max_dist = round(max(D3_bb, na.rm = TRUE),1)
+        
+            )
+
+
+```
+
+```{r}
+# With outliers
+
+data_D3_aa_yes |> 
+  filter(!is.na(D3_bb), !is.na(B3)) |> 
+  group_by(B3) |> 
+  ggplot(aes(x = B3, y = D3_bb, fill = B3)) +
+  geom_boxplot() +
+  labs(
+    title = "Distance to Nearest Fertilizer Supplier (D3_bb)",
+    subtitle = "Only households who reported access (D3_aa = Yes)",
+    x = "Gender of Household Head",
+    y = "Distance (km)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+```
+
+```{r}
+# Remove outliers
+
+# Step 1: Compute IQR bounds per group
+
+iqr_bounds <- data_D3_aa_yes %>%
+  filter(!is.na(D3_bb), !is.na(B3)) %>%
+  group_by(B3) %>%
+  summarise(
+    Q1 = quantile(D3_bb, 0.25, na.rm = TRUE),
+    Q3 = quantile(D3_bb, 0.75, na.rm = TRUE),
+    IQR = Q3 - Q1,
+    lower = Q1 - 1.5 * IQR,
+    upper = Q3 + 1.5 * IQR,
+    .groups = "drop"
+  )
+
+# Step 2: Join back and filter out outliers per gender
+data_clean <- data_D3_aa_yes %>%
+  filter(!is.na(D3_bb), !is.na(B3)) %>%
+  left_join(iqr_bounds, by = "B3") %>%
+  filter(D3_bb >= lower & D3_bb <= upper)
+
+```
+
+```{r}
+# Without outliers
+
+bp_fert_dist <- ggplot(data_clean, aes(x = B3, y = D3_bb, fill = B3)) +
+  geom_boxplot(outlier.shape = NA) +  # hide ggplot outliers
+  labs(
+    x = "Gender of household head",
+    y = "Distance (km)"
+  ) +
+  theme_minimal() +
+  theme(
+    # Remove gridlines
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+
+    # Add axis lines
+    axis.line = element_line(color = "black"),
+
+    # Customize text
+    axis.text.x    = element_text(family = "Verdana", size = 18, color = "black"),
+    axis.text.y    = element_text(family = "Verdana", size = 18, color = "black"),
+    axis.title.x   = element_text(family = "Verdana", size = 18, color = "black"),
+    axis.title.y   = element_text(family = "Verdana", size = 18, color = "black"),
+    legend.title   = element_text(family = "Verdana", size = 18, color = "black"),
+    legend.text    = element_text(family = "Verdana", size = 18, color = "black"),
+    plot.title     = element_text(family = "Verdana", size = 18, color = "black"),
+    plot.subtitle  = element_text(family = "Verdana", size = 18, color = "black"),
+    plot.caption   = element_text(family = "Verdana", size = 18, color = "black"),
+    strip.text     = element_text(family = "Verdana", size = 18, color = "black"),
+
+    # Remove legend if redundant
+    legend.position = "none"
+  )
+
+# save the plot 
+ggsave(filename = "bp_fert_dist.png",
+       plot = bp_fert_dist,
+       width = 8,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       bg = "white"
+       
+       #   width = 4.5,
+       #   height = 4,
+       # dpi = "print", 
+       # bg = "white"
+       
+       )
+
+bp_fert_dist
+```
+
+```{r}
+
+# Compute 5-number summary per gender
+bp_labels <- data_clean %>%
+  group_by(B3) %>%
+  summarise(
+    min    = min(D3_bb, na.rm = TRUE),
+    q1     = quantile(D3_bb, 0.25, na.rm = TRUE),
+    median = median(D3_bb, na.rm = TRUE),
+    q3     = quantile(D3_bb, 0.75, na.rm = TRUE),
+    max    = max(D3_bb, na.rm = TRUE)
+  ) %>%
+  tidyr::pivot_longer(
+    cols = c(min, q1, median, q3, max),
+    names_to = "stat",
+    values_to = "value"
+  ) %>%
+  mutate(
+    label = sprintf("%.1f", value),
+    vjust_pos = case_when(
+      stat == "min"    ~ 1.5,   # nudge min labels below whisker
+      stat == "max"    ~ -1.0,  # nudge max labels above whisker
+      TRUE             ~ -0.5   # keep others close
+    )
+  )
+
+# Boxplot with whiskers to min/max and labels
+bp_fert_dist <- ggplot(data_clean, aes(x = B3, y = D3_bb, fill = B3)) +
+  geom_boxplot(outlier.shape = NA, coef = Inf) +   # whiskers to true min/max
+  geom_text(data = bp_labels,
+            aes(x = B3, y = value, label = label, vjust = vjust_pos),
+            family = "Verdana", size = 4, color = "black") +
+  labs(
+    x = "Gender of household head",
+    y = "Distance (km)"
+  ) +
+  scale_fill_manual(values = c("#66c2a5", "#fc8d62")) +  # green & orange like stacked bar
+  expand_limits(y = c(min(bp_labels$value), max(bp_labels$value))) +  # ensure scale fits min/max both groups
+  theme_minimal() +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text.x    = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.text.y    = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.title.x   = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.title.y   = element_text(family = "Verdana", size = 12, color = "black"),
+    legend.position = "none"
+  )
+
+# Save the plot
+ggsave(
+  filename = "bp_fert_dist.png",
+  plot = bp_fert_dist,
+  width = 10,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  bg = "white"
+)
+
+# Display
+bp_fert_dist
+
+
+```
+
+```{r}
+# Compute 5-number summary per gender
+bp_labels <- data_clean %>%
+  group_by(B3) %>%
+  summarise(
+    min    = min(D3_bb, na.rm = TRUE),
+    q1     = quantile(D3_bb, 0.25, na.rm = TRUE),
+    median = median(D3_bb, na.rm = TRUE),
+    q3     = quantile(D3_bb, 0.75, na.rm = TRUE),
+    max    = max(D3_bb, na.rm = TRUE)
+  ) %>%
+  tidyr::pivot_longer(
+    cols = c(min, q1, median, q3, max),
+    names_to = "stat",
+    values_to = "value"
+  ) %>%
+  mutate(
+    label = sprintf("%.1f", value),
+    vjust_pos = case_when(
+      stat == "min"    ~ 1.5,   # nudge min labels below whisker
+      stat == "max"    ~ -1.0,  # nudge max labels above whisker
+      TRUE             ~ -0.5   # keep others close
+    )
+  )
+
+# Boxplot with whiskers to min/max and labels
+bp_fert_dist <- ggplot(data_clean, aes(x = B3, y = D3_bb, fill = B3)) +
+  geom_boxplot(outlier.shape = NA, coef = Inf) +   # whiskers to true min/max
+  geom_text(data = bp_labels,
+            aes(x = B3, y = value, label = label, vjust = vjust_pos),
+            family = "Verdana", size = 4, color = "black") +
+  labs(
+    x = "Gender of household head",
+    y = "Distance (km)"
+  ) +
+  scale_fill_manual(values = c("#66c2a5", "#fc8d62")) +  # green & orange like stacked bar
+  scale_y_continuous(limits = c(0, 15)) +  # extend y-axis to 15
+  theme_minimal() +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text.x    = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.text.y    = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.title.x   = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.title.y   = element_text(family = "Verdana", size = 12, color = "black"),
+    legend.position = "none"
+  )
+
+# Save the plot
+ggsave(
+  filename = "bp_fert_dist.png",
+  plot = bp_fert_dist,
+  width = 8,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  bg = "white"
+)
+
+# Display
+bp_fert_dist
+
+```
+
+```{r}
+# Did your household obtain any inorganic fertilizer through a government subsidy program at any time in 2024?
+
+data_D3_cc <- ispark_bl_data_clean |> 
+  filter(D1_Inorg_fertilizers == 1 & !is.na(D3_cc) & !is.na(B3))
+
+#
+
+ctable(x = data_D3_cc$B3, 
+       y = data_D3_cc$D3_cc,
+       prop = "r"
+       # digits = 1,            # control decimals
+       # show.values = "n",     
+       # show.prop = TRUE,      # show proportions
+       # percent = FALSE        # 
+       )   # Show row proportions
+
+```
+
+# D3.3 Which types of inorganic fertilizer did your household apply in 2024?
+
+```{r}
+# All hhs
+
+# Convert column names of irrig_type to a vector
+
+inorg_fert_cols <- ispark_bl_data_clean |> 
+  filter(D1_Inorg_fertilizers == 1) |> 
+  select(starts_with("D3_3_")) |> 
+  select(-c(D3_3_Other_sp)) 
+ # names()
+  
+# names(ispark_bl_irrig_c_clean)[5:12]
+
+# Step 2: Compute total_cases — households that grew at least one inorg_fert
+# total_cases <- inorg_fert_cols |>
+#   rowSums(na.rm = TRUE) |>             # sum across inorg_ferts per household
+#   is_greater_than(0) |>                # logical vector: TRUE if they grew any inorg_fert
+#   sum()                                # count how many TRUEs
+
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_inorg_fert <- data.frame(
+  inorg_fert_cats = names(inorg_fert_cols),
+  inorg_fert_freq = colSums(inorg_fert_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra inorg_fert.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any inorg_fert at all? It's constant across all rows but essential for correct % calculation. it’s the same across all inorg_ferts in the summary table.
+  inorg_fert_Pct.of.Resp = round((colSums(inorg_fert_cols, na.rm = TRUE) / sum(inorg_fert_cols, na.rm = TRUE)) * 100, 1),
+  inorg_fert_Pct.of.Cases = round((colSums(inorg_fert_cols, na.rm = TRUE) / nrow(inorg_fert_cols)) * 100, 1)
+)
+
+data_inorg_fert
+
+# Replace shortened inorg_fert levels/values with readable values
+
+data_inorg_fert <- data_inorg_fert %>% 
+  mutate(
+    inorg_fert_cats = str_remove(inorg_fert_cats, "^D3_3_"),
+    inorg_fert_cats = case_when(
+      inorg_fert_cats == "Branded_fertilizer" ~ "Branded fertilizer blends (Yara)",
+      inorg_fert_cats == "Foliar_Fertilizer" ~ "Foliar fertilizer",
+      inorg_fert_cats == "Rock_Phosphate" ~ "Rock phosphate",
+      
+      TRUE ~ inorg_fert_cats
+    ),
+    inorg_fert_cats = fct_reorder(inorg_fert_cats, inorg_fert_Pct.of.Cases) # Sort for plotting only
+  ) |> 
+  
+  arrange(desc(inorg_fert_Pct.of.Cases))  # Sort for table output
+
+#write_xlsx(data_inorg_fert, "data_inorg_fert_summary.xlsx")
+
+data_inorg_fert
+```
+
+```{r}
+## Subsidy hhs
+
+# Convert column names of irrig_type to a vector
+
+inorg_fert_subs_cols <- ispark_bl_data_clean |> 
+  filter(D1_Inorg_fertilizers == 1 & D3_cc == "Yes") |> 
+  select(starts_with("D3_3_")) |> 
+  select(-c(D3_3_Other_sp)) 
+ # names()
+  
+# names(ispark_bl_irrig_c_clean)[5:12]
+
+# Step 2: Compute total_cases — households that grew at least one inorg_fert_subs
+# total_cases <- inorg_fert_subs_cols |>
+#   rowSums(na.rm = TRUE) |>             # sum across inorg_fert_subss per household
+#   is_greater_than(0) |>                # logical vector: TRUE if they grew any inorg_fert_subs
+#   sum()                                # count how many TRUEs
+
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_inorg_fert_subs <- data.frame(
+  inorg_fert_subs_cats = names(inorg_fert_subs_cols),
+  inorg_fert_subs_freq = colSums(inorg_fert_subs_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra inorg_fert_subs.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any inorg_fert_subs at all? It's constant across all rows but essential for correct % calculation. it’s the same across all inorg_fert_subss in the summary table.
+  inorg_fert_subs_Pct.of.Resp = round((colSums(inorg_fert_subs_cols, na.rm = TRUE) / sum(inorg_fert_subs_cols, na.rm = TRUE)) * 100, 1),
+  inorg_fert_subs_Pct.of.Cases = round((colSums(inorg_fert_subs_cols, na.rm = TRUE) / nrow(inorg_fert_subs_cols)) * 100, 1)
+)
+
+data_inorg_fert_subs
+
+# Replace shortened inorg_fert_subs levels/values with readable values
+
+data_inorg_fert_subs <- data_inorg_fert_subs %>% 
+  mutate(
+    inorg_fert_subs_cats = str_remove(inorg_fert_subs_cats, "^D3_3_"),
+    inorg_fert_subs_cats = case_when(
+      inorg_fert_subs_cats == "Branded_fertilizer" ~ "Branded fertilizer blends (Yara)",
+      inorg_fert_subs_cats == "Foliar_Fertilizer" ~ "Foliar fertilizer",
+      inorg_fert_subs_cats == "Rock_Phosphate" ~ "Rock phosphate",
+      
+      TRUE ~ inorg_fert_subs_cats
+    ),
+    inorg_fert_subs_cats = fct_reorder(inorg_fert_subs_cats, inorg_fert_subs_Pct.of.Cases) # Sort for plotting only
+  ) |> 
+  
+  arrange(desc(inorg_fert_subs_Pct.of.Cases))  # Sort for table output
+
+#write_xlsx(data_inorg_fert_subs, "data_inorg_fert_subs_summary.xlsx")
+
+data_inorg_fert_subs
+```
+
+```{r}
+## HHs within reasonable distance
+
+# Convert column names of irrig_type to a vector
+
+inorg_fert_rdist_cols <- ispark_bl_data_clean |> 
+  filter(D1_Inorg_fertilizers == 1 & D3_aa == "Yes") |> 
+  select(starts_with("D3_3_")) |> 
+  select(-c(D3_3_Other_sp)) 
+ # names()
+  
+# names(ispark_bl_irrig_c_clean)[5:12]
+
+# Step 2: Compute total_cases — households that grew at least one inorg_fert_rdist
+# total_cases <- inorg_fert_rdist_cols |>
+#   rowSums(na.rm = TRUE) |>             # sum across inorg_fert_rdists per household
+#   is_greater_than(0) |>                # logical vector: TRUE if they grew any inorg_fert_rdist
+#   sum()                                # count how many TRUEs
+
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_inorg_fert_rdist <- data.frame(
+  inorg_fert_rdist_cats = names(inorg_fert_rdist_cols),
+  inorg_fert_rdist_freq = colSums(inorg_fert_rdist_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra inorg_fert_rdist.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any inorg_fert_rdist at all? It's constant across all rows but essential for correct % calculation. it’s the same across all inorg_fert_rdists in the summary table.
+  inorg_fert_rdist_Pct.of.Resp = round((colSums(inorg_fert_rdist_cols, na.rm = TRUE) / sum(inorg_fert_rdist_cols, na.rm = TRUE)) * 100, 1),
+  inorg_fert_rdist_Pct.of.Cases = round((colSums(inorg_fert_rdist_cols, na.rm = TRUE) / nrow(inorg_fert_rdist_cols)) * 100, 1)
+)
+
+data_inorg_fert_rdist
+
+# Replace shortened inorg_fert_rdist levels/values with readable values
+
+data_inorg_fert_rdist <- data_inorg_fert_rdist %>% 
+  mutate(
+    inorg_fert_rdist_cats = str_remove(inorg_fert_rdist_cats, "^D3_3_"),
+    inorg_fert_rdist_cats = case_when(
+      inorg_fert_rdist_cats == "Branded_fertilizer" ~ "Branded fertilizer blends (Yara)",
+      inorg_fert_rdist_cats == "Foliar_Fertilizer" ~ "Foliar fertilizer",
+      inorg_fert_rdist_cats == "Rock_Phosphate" ~ "Rock phosphate",
+      
+      TRUE ~ inorg_fert_rdist_cats
+    ),
+    inorg_fert_rdist_cats = fct_reorder(inorg_fert_rdist_cats, inorg_fert_rdist_Pct.of.Cases) # Sort for plotting only
+  ) |> 
+  
+  arrange(desc(inorg_fert_rdist_Pct.of.Cases))  # Sort for table output
+
+#write_xlsx(data_inorg_fert_rdist, "data_inorg_fert_rdist_summary.xlsx")
+
+data_inorg_fert_rdist
+```
+
+# \*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*
+
+Revise this code or drop
+
+```{r}
+# Summary of access to nearby supplier (D3_aa)
+access_summary <- ispark_bl_data_clean %>%
+  filter(!is.na(D3_aa), !is.na(B3)) %>%
+  group_by(B3, D3_aa) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(B3) %>%
+  mutate(percent = round(100 * count / sum(count), 1))
+
+# Summary of distance to supplier (D3_bb)
+distance_summary <- ispark_bl_data_clean %>%
+  filter(!is.na(D3_bb), !is.na(B3)) %>%
+  group_by(B3) %>%
+  summarise(
+    n = n(),
+    mean_km = round(mean(D3_bb, na.rm = TRUE), 1),
+    median_km = round(median(D3_bb, na.rm = TRUE), 1),
+    min_km = min(D3_bb, na.rm = TRUE),
+    max_km = max(D3_bb, na.rm = TRUE)
+  )
+
+# Summary of access to subsidy (D3_cc)
+subsidy_summary <- ispark_bl_data_clean %>%
+  filter(!is.na(D3_cc), !is.na(B3)) %>%
+  group_by(B3, D3_cc) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(B3) %>%
+  mutate(percent = round(100 * count / sum(count), 1))
+
+# View all summaries
+access_summary
+distance_summary
+subsidy_summary
+
+  
+```
+
+```{r}
+
+# Summary of access to nearby supplier (D3_aa) - wide format
+access_summary <- ispark_bl_data_clean %>%
+  filter(!is.na(D3_aa), !is.na(B3)) %>%
+  group_by(B3, D3_aa) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(B3) %>%
+  mutate(percent = round(100 * count / sum(count), 1)) %>%
+  ungroup() %>%
+  pivot_wider(
+    names_from = D3_aa,
+    values_from = c(count, percent),
+    names_glue = "{D3_aa}_{.value}"
+  )
+
+# Summary of distance to supplier (D3_bb) – no change needed
+distance_summary <- ispark_bl_data_clean %>%
+  filter(!is.na(D3_bb), !is.na(B3)) %>%
+  group_by(B3) %>%
+  summarise(
+    n = n(),
+    mean_km = round(mean(D3_bb, na.rm = TRUE), 1),
+    median_km = round(median(D3_bb, na.rm = TRUE), 1),
+    min_km = min(D3_bb, na.rm = TRUE),
+    max_km = max(D3_bb, na.rm = TRUE)
+  )
+
+# Summary of access to subsidy (D3_cc) - wide format
+subsidy_summary <- ispark_bl_data_clean %>%
+  filter(!is.na(D3_cc), !is.na(B3)) %>%
+  group_by(B3, D3_cc) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(B3) %>%
+  mutate(percent = round(100 * count / sum(count), 1)) %>%
+  ungroup() %>%
+  pivot_wider(
+    names_from = D3_cc,
+    values_from = c(count, percent),
+    names_glue = "{D3_cc}_{.value}"
+  )
+
+# View formatted summaries
+access_summary
+distance_summary
+subsidy_summary
+
+```
+
+# \*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*
+
+## Intercropping
+
+```{r}
+data_intercrop <- ispark_bl_data_clean |> 
+  filter(D1_Intercropping == 1)
+
+dim(data_intercrop)
+```
+
+```{r}
+# Intercropping - all hh
+
+data_D5_1 <- data_intercrop |> 
+  filter(!is.na(D5_1) & !is.na(D5_2))
+
+ctable(x = data_D5_1$D5_2, 
+       y = data_D5_1$D5_1, 
+       prop = "c"
+       )   
+```
+
+```{r}
+# Intercropping - fhh
+
+data_D5_1_fhh <- data_intercrop |> 
+  filter(!is.na(D5_1) & !is.na(D5_2) & !is.na(B3) & B3 == "Female")
+
+ctable(x = data_D5_1_fhh$D5_2, 
+       y = data_D5_1_fhh$D5_1, 
+       prop = "c"
+       )   
+```
+
+```{r}
+# Intercropping - mhh
+
+data_D5_1_mhh <- data_intercrop |> 
+  filter(!is.na(D5_1) & !is.na(D5_2) & !is.na(B3) & B3 == "Male")
+
+ctable(x = data_D5_1_fhh$D5_2, 
+       y = data_D5_1_fhh$D5_1, 
+       prop = "c"
+       )   
+```
+
+# Primary crop motivation
+
+# Suggestions
+
+```{r}
+# # Same combo_freq from above
+# ggplot(combo_top5,
+#        aes(x = fct_inorder(D5_2),
+#            y = fct_inorder(D5_1),
+#            fill = freq)) +
+#   geom_tile(color = "white") +
+#   geom_text(aes(label = freq), size = 4, color = "black") +
+#   scale_fill_gradient(low = "#ffffcc", high = "#1c9099") +
+#   labs(
+#     title = "Frequency of Primary–Secondary Crop Intercropping Combinations (Top 5 Primary Crops)",
+#     x = "Secondary Crop",
+#     y = "Primary Crop",
+#     fill = "Frequency"
+#   ) +
+#   theme_minimal(base_family = "Times New Roman", base_size = 12)
+
+```
+
+```{r}
+
+# Step 1: Count valid combinations
+combo_freq <- ispark_bl_data_clean %>%
+  filter(!is.na(D5_1), !is.na(D5_2), D5_1 != "", D5_2 != "") %>%
+  count(D5_1, D5_2, name = "freq")
+
+# Step 2: Get top 5 primary crops
+top_primary <- combo_freq %>%
+  group_by(D5_1) %>%
+  summarise(total = sum(freq), .groups = "drop") %>%
+  slice_max(order_by = total, n = 5) %>%
+  pull(D5_1)
+
+# Step 3: Get all combinations (including 0s)
+all_combos <- expand.grid(
+  D5_1 = top_primary,
+  D5_2 = unique(combo_freq$D5_2),
+  stringsAsFactors = FALSE
+)
+
+# Step 4: Merge and compute % of grand total
+combo_complete <- all_combos %>%
+  left_join(combo_freq, by = c("D5_1", "D5_2")) %>%
+  mutate(freq = replace_na(freq, 0)) %>%
+  ungroup()
+
+# Compute grand total
+grand_total <- sum(combo_complete$freq)
+
+combo_complete <- combo_complete %>%
+  mutate(
+    percent = round((freq / grand_total) * 100, 1),
+    percent_label = if_else(freq == 0, "", as.character(percent)),
+    D5_2_wrapped = str_wrap(D5_2, width = 10)
+  )
+
+# Step 5: Plot
+hm_pri_sec_crop <- ggplot(combo_complete,
+       aes(x = fct_inorder(D5_2_wrapped),
+           y = fct_rev(fct_inorder(D5_1)),
+           fill = percent)) +
+  geom_tile() +
+  geom_text(aes(label = percent_label),
+            size = 4, color = "black") +
+  scale_fill_gradient(low = "#ffffcc", high = "#1c9099", na.value = "white") +
+  labs(
+    x = "Secondary crop",
+    y = "Primary crop"
+  ) +
+  theme_minimal(base_family = "Times New Roman", base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 0, vjust = 1, hjust = 0.5),
+    panel.grid = element_blank(),
+    legend.position = "right"
+  )
+
+# Step 6: Save
+ggsave(filename = "hm_pri_sec_crop.png",
+       plot = hm_pri_sec_crop,
+       width = 8,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       bg = "white")
+
+# Display
+hm_pri_sec_crop
+
+```
+
+```{r}
+# Step 1: Count valid combinations
+combo_freq <- ispark_bl_data_clean %>%
+  filter(!is.na(D5_1), !is.na(D5_2), D5_1 != "", D5_2 != "") %>%
+  count(D5_1, D5_2, name = "freq")
+
+# Step 2: Get top 5 primary crops
+top_primary <- combo_freq %>%
+  group_by(D5_1) %>%
+  summarise(total = sum(freq), .groups = "drop") %>%
+  slice_max(order_by = total, n = 5) %>%
+  pull(D5_1)
+
+# Step 3: Get all combinations (including 0s)
+all_combos <- expand.grid(
+  D5_1 = top_primary,
+  D5_2 = unique(combo_freq$D5_2),
+  stringsAsFactors = FALSE
+)
+
+# Step 4: Merge and compute % of grand total
+combo_complete <- all_combos %>%
+  left_join(combo_freq, by = c("D5_1", "D5_2")) %>%
+  mutate(freq = replace_na(freq, 0)) %>%
+  ungroup()
+
+grand_total <- sum(combo_complete$freq)
+
+combo_complete <- combo_complete %>%
+  mutate(
+    percent = round((freq / grand_total) * 100, 1),
+    percent_label = if_else(freq == 0, "", as.character(percent)),
+    D5_2_wrapped = str_wrap(D5_2, width = 10)
+  )
+
+# Step 5: Plot with all text in black
+hm_pri_sec_crop <- ggplot(combo_complete,
+       aes(x = fct_inorder(D5_2_wrapped),
+           y = fct_rev(fct_inorder(D5_1)),
+           fill = percent)) +
+  geom_tile() +
+  geom_text(aes(label = percent_label),
+            size = 4, color = "black") +  # text labels in black
+  scale_fill_gradient(low = "#ffffcc", high = "#1c9099", na.value = "white") +
+  labs(
+    x = "Secondary crop",
+    y = "Primary crop"
+  ) +
+  theme_minimal(base_family = "Times New Roman", base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 0, vjust = 1, hjust = 0.5, color = "black"),
+    axis.text.y = element_text(color = "black"),
+    axis.title.x = element_text(color = "black"),
+    axis.title.y = element_text(color = "black"),
+    legend.title = element_text(color = "black"),
+    legend.text = element_text(color = "black"),
+    panel.grid = element_blank(),
+    legend.position = "right"
+  )
+
+# Step 6: Save
+ggsave(filename = "hm_pri_sec_crop.png",
+       plot = hm_pri_sec_crop,
+       width = 8,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       bg = "white")
+
+# Display
+hm_pri_sec_crop
+
+```
+
+```{r}
+
+# Prepare data
+bar_data <- ispark_bl_data_clean %>%
+  filter(!is.na(D5_1), !is.na(D5_3), !is.na(B3)) %>%
+  group_by(B3, D5_3) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(B3) %>%
+  mutate(
+    percentage = round(100 * count / sum(count), 1),
+    label = ifelse(percentage > 3, paste0(percentage, "%"), "")
+  )
+
+# Create the bar plot
+bp_d5_3 <- ggplot(bar_data, aes(x = B3, y = percentage, fill = D5_3)) +
+  geom_bar(stat = "identity", position = "stack", color = "black", width = 0.6) +
+  geom_text(
+    aes(label = label),
+    position = position_stack(vjust = 0.5),
+    size = 3.5,
+    family = "Verdana",
+    color = "black"
+  ) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    x = "Gender of Respondent",
+    y = "Percentage",
+    fill = "Reason for Choosing Crop"
+  ) +
+  theme_minimal(base_family = "Verdana") +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text.x = element_text(size = 12, color = "black"),
+    axis.text.y = element_text(size = 12, color = "black"),
+    axis.title.x = element_text(size = 12, color = "black"),
+    axis.title.y = element_text(size = 12, color = "black"),
+    legend.title  = element_text(size = 12, color = "black"),
+    legend.text   = element_text(size = 12, color = "black"),
+    legend.position = "top",
+    legend.box = "horizontal",
+    legend.key.size = unit(0.5, "cm"),
+    legend.spacing.x = unit(0.4, "cm"),
+    plot.margin = margin(1, 1, 1, 1, "cm")  # Add margins around plot
+  )
+
+# # Save with generous space
+# ggsave(
+#   filename = "stacked_bar_d5_3_by_gender_adjusted.png",
+#   plot = bp_d5_3,
+#   width = 12,
+#   height = 7,
+#   dpi = 300,
+#   bg = "white"
+# )
+
+```
+
+```{r}
+# Prepare data
+data_sbar_d53_gender <- data_intercrop %>%
+  filter(!is.na(D5_1), !is.na(D5_3), !is.na(B3)) %>%
+  group_by(B3, D5_3) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(B3) %>%
+  mutate(
+    percentage = round(100 * count / sum(count), 1),
+    label = ifelse(percentage > 3, paste0(percentage, "%"), "")
+  )
+
+# Create the bar plot
+sbar_d53_gender <- ggplot(bar_data, aes(x = B3, y = percentage, fill = D5_3)) +
+  geom_bar(stat = "identity", position = "stack", color = "black", width = 0.6) +
+  geom_text(
+    aes(label = label),
+    position = position_stack(vjust = 0.5),
+    size = 3.5,
+    family = "Verdana",
+    color = "black"
+  ) +
+  scale_fill_brewer(palette = "Set2") +  # Color-blind friendly palette
+  labs(
+    x = "Gender of Respondent",
+    y = "Percentage",
+    fill = "Reason for choosing crop"
+  ) +
+  theme_minimal(base_family = "Verdana") +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text.x = element_text(size = 12, color = "black"),
+    axis.text.y = element_text(size = 12, color = "black"),
+    axis.title.x = element_text(size = 12, color = "black"),
+    axis.title.y = element_text(size = 12, color = "black"),
+    legend.title  = element_text(size = 12, color = "black"),
+    legend.text   = element_text(size = 12, color = "black"),
+    legend.position = "right",
+    plot.margin = margin(1, 1, 1, 1, "cm")
+  )
+
+# Save the chart
+ggsave(
+  filename = "sbar_d53_gender.png",
+  plot = bp_d5_3,
+  width = 10,
+  height = 6,
+  dpi = 300,
+  bg = "white"
+)
+
+sbar_d53_gender
+```
+
+# Function to plot
+
+```{r}
+plot_isp_barchart <- function(data, main_var, disagg_var, var_label = NULL, disagg_label = NULL) {
+  
+
+  # Prepare file name
+  filename <- paste0("bc_", main_var, "_", disagg_var, ".png")
+
+  # Prepare data
+  plot_data <- data %>%
+    filter(!is.na(.data[[main_var]]), !is.na(.data[[disagg_var]])) %>%
+    group_by(.data[[disagg_var]], .data[[main_var]]) %>%
+    summarise(count = n(), .groups = "drop") %>%
+    group_by(.data[[disagg_var]]) %>%
+    mutate(
+      percentage = round(100 * count / sum(count), 1),
+      label = ifelse(percentage > 3, paste0(percentage, "%"), "")
+    )
+
+  # Create bar chart
+  plot <- ggplot(plot_data, aes(x = .data[[disagg_var]], y = percentage, fill = .data[[main_var]])) +
+    geom_bar(stat = "identity", position = "stack", color = "black", width = 0.6) +
+    geom_text(aes(label = label), position = position_stack(vjust = 0.5),
+              size = 3.5, family = "Verdana", color = "black") +
+    scale_fill_brewer(palette = "Set2") +
+    labs(
+      x = ifelse(is.null(disagg_label), disagg_var, disagg_label),
+      y = "Percentage",
+      fill = ifelse(is.null(var_label), main_var, var_label)
+    ) +
+    theme_minimal(base_family = "Verdana") +
+    theme(
+      panel.grid.major = element_blank(),
+      panel.grid.minor = element_blank(),
+      axis.line = element_line(color = "black"),
+      axis.text.x = element_text(size = 12, color = "black"),
+      axis.text.y = element_text(size = 12, color = "black"),
+      axis.title.x = element_text(size = 12, color = "black"),
+      axis.title.y = element_text(size = 12, color = "black"),
+      legend.title  = element_text(size = 12, color = "black"),
+      legend.text   = element_text(size = 12, color = "black"),
+      legend.position = "right",
+      plot.margin = margin(1, 1, 1, 1, "cm")
+    )
+
+  # Save the chart
+  ggsave(
+    filename = filename,
+    plot = plot,
+    width = 8,
+    height = 6,
+    dpi = 300,
+    bg = "white",
+    units = "in"
+  )
+
+  # Display the chart
+  print(plot)
+}
+
+```
+
+```{r}
+# plot_isp_barchart <- function(data, main_var, disagg_var, var_label = NULL, disagg_label = NULL) {
+#     # Prepare file name
+#   filename <- paste0("bc_", main_var, "_", disagg_var, ".png")
+# 
+#   # Prepare data
+#   plot_data <- data %>%
+#     filter(!is.na(.data[[main_var]]), !is.na(.data[[disagg_var]])) %>%
+#     group_by(.data[[disagg_var]], .data[[main_var]]) %>%
+#     summarise(count = n(), .groups = "drop") %>%
+#     group_by(.data[[disagg_var]]) %>%
+#     mutate(
+#       percentage = round(100 * count / sum(count), 1),
+#       label = ifelse(percentage > 3, paste0(percentage, "%"), "")
+#     )
+# 
+#   # Create bar chart
+#   plot <- ggplot(plot_data, aes(x = .data[[disagg_var]], y = percentage, fill = .data[[main_var]])) +
+#     geom_bar(stat = "identity", position = "stack", color = "black", width = 0.6) +
+#     geom_text(aes(label = label), position = position_stack(vjust = 0.5),
+#               size = 3.5, family = "Verdana", color = "black") +
+#     scale_fill_brewer(palette = "Set2") +
+#     labs(
+#       x = ifelse(is.null(disagg_label), disagg_var, disagg_label),
+#       y = "Percentage",
+#       fill = ifelse(is.null(var_label), main_var, var_label)
+#     ) +
+#     theme_minimal(base_family = "Verdana") +
+#     theme(
+#       panel.grid.major = element_blank(),
+#       panel.grid.minor = element_blank(),
+#       axis.line = element_line(color = "black"),
+#       axis.text.x = element_text(size = 12, color = "black"),
+#       axis.text.y = element_text(size = 12, color = "black"),
+#       axis.title.x = element_text(size = 12, color = "black"),
+#       axis.title.y = element_text(size = 12, color = "black"),
+#       legend.title  = element_text(size = 12, color = "black"),
+#       legend.text   = element_text(size = 12, color = "black"),
+#       legend.position = "top",
+#       plot.margin = margin(1, 1, 1, 1, "cm")
+#     )
+# 
+#   # Save the chart
+#   ggsave(
+#     filename = filename,
+#     plot = plot,
+#     width = 8,
+#     height = 6,
+#     dpi = 300,
+#     bg = "white",
+#     units = "in"
+#   )
+# 
+#   # Display the chart
+#   print(plot)
+# }
+
+
+```
+
+```{r}
+# plot_isp_barchart(
+#   data = data_intercrop,
+#   main_var = "intercrop_info_received",
+#   disagg_var = "B3",
+#   var_label = "Received intercropping advice",
+#   disagg_label = "Gender"
+# )
+
+```
+
+```{r}
+# plot_isp_barchart <- function(data, x_var, fill_var, name) {
+#  
+#   # Prepare the data
+#   bar_data <- data %>%
+#     filter(!is.na(.data[[x_var]]), !is.na(.data[[fill_var]])) %>%
+#     group_by(.data[[x_var]], .data[[fill_var]]) %>%
+#     summarise(count = n(), .groups = "drop") %>%
+#     group_by(.data[[x_var]]) %>%
+#     mutate(
+#       percentage = round(100 * count / sum(count), 1),
+#       label = ifelse(percentage > 3, paste0(percentage, "%"), "")
+#     )
+# 
+#   # Create the plot
+#   p <- ggplot(bar_data, aes(x = .data[[x_var]], y = percentage, fill = .data[[fill_var]])) +
+#     geom_bar(stat = "identity", position = "stack", color = "black", width = 0.6) +
+#     geom_text(
+#       aes(label = label),
+#       position = position_stack(vjust = 0.5),
+#       size = 3.5,
+#       family = "Verdana",
+#       color = "black"
+#     ) +
+#     scale_fill_brewer(palette = "Set2") +
+#     labs(
+#       x = x_var,
+#       y = "Percentage",
+#       fill = fill_var
+#     ) +
+#     theme_minimal(base_family = "Verdana") +
+#     theme(
+#       legend.position = "top",
+#       panel.grid.major = element_blank(),
+#       panel.grid.minor = element_blank(),
+#       axis.line = element_line(color = "black"),
+#       axis.text = element_text(size = 12, color = "black"),
+#       axis.title = element_text(size = 12, color = "black"),
+#       legend.title = element_text(size = 12, color = "black"),
+#       legend.text = element_text(size = 12, color = "black"),
+#       plot.margin = margin(1, 1, 1, 1, "cm")
+#     )
+# 
+#   # Save the figure using the provided name
+#   filename <- paste0(name, ".png")
+#   ggsave(
+#     filename = filename,
+#     plot = p,
+#     width = 10,
+#     height = 6,
+#     dpi = 300,
+#     bg = "white"
+#   )
+# 
+#   # Display the chart
+#   print(p)
+# }
+
+```
+
+```{r}
+# plot_isp_barchart(
+#   data = data_intercrop,
+#   x_var = "B3",
+#   fill_var = "intercrop_info_received",
+#   name = "bc_intercrop_info_received_gender"
+# )
+
+```
+
+```{r}
+plot_isp_barchart <- function(data, x_var, fill_var, name,
+                              x_lab = NULL, y_lab = "Percentage", legend_lab = NULL) {
+
+  # Prepare the data
+  bar_data <- data %>%
+    filter(!is.na(.data[[x_var]]), !is.na(.data[[fill_var]])) %>%
+    group_by(.data[[x_var]], .data[[fill_var]]) %>%
+    summarise(count = n(), .groups = "drop") %>%
+    group_by(.data[[x_var]]) %>%
+    mutate(
+      percentage = round(100 * count / sum(count), 1),
+      label = ifelse(percentage > 3, paste0(percentage, "%"), "")
+    )
+
+  # Default labels if not provided
+  x_lab <- x_lab %||% x_var
+  legend_lab <- legend_lab %||% fill_var
+
+  # Create the plot
+  p <- ggplot(bar_data, aes(x = .data[[x_var]], y = percentage, fill = .data[[fill_var]])) +
+    geom_bar(stat = "identity", position = "stack", color = "black", width = 0.6) +
+    geom_text(
+      aes(label = label),
+      position = position_stack(vjust = 0.5),
+      size = 3.5,
+      family = "Verdana",
+      color = "black"
+    ) +
+    scale_fill_brewer(palette = "Set2") +
+    labs(
+      x = x_lab,
+      y = y_lab,
+      fill = legend_lab
+    ) +
+    theme_minimal(base_family = "Verdana") +
+    theme(
+      legend.position = "top",
+      panel.grid.major = element_blank(),
+      panel.grid.minor = element_blank(),
+      axis.line = element_line(color = "black"),
+      axis.text = element_text(size = 12, color = "black"),
+      axis.title = element_text(size = 12, color = "black"),
+      legend.title = element_text(size = 12, color = "black"),
+      legend.text = element_text(size = 12, color = "black"),
+      plot.margin = margin(1, 1, 1, 1, "cm")
+    )
+
+  # Save figure using custom name
+  filename <- paste0(name, ".png")
+  ggsave(
+    filename = filename,
+    plot = p,
+    width = 10,
+    height = 6,
+    dpi = 300,
+    bg = "white"
+  )
+
+  # Display the chart
+  print(p)
+}
+
+```
+
+```{r}
+plot_isp_barchart(
+  data = data_intercrop,
+  x_var = "B3",
+  fill_var = "intercrop_info_received",
+  name = "bc_intercrop_info_received_gender",
+  x_lab = "Gender of household head",
+  y_lab = "Percentage",
+  legend_lab = "Received intercrop advice"
+)
+
+```
+
+```{r}
+# Load required packages
+pacman::p_load(tidyverse, ggplot2)
+
+# Prepare the data
+rank_data_long <- data_intercrop %>%
+  select(B3, rank_ishamba, rank_otherorg, rank_neighbor, rank_previous) %>%
+  pivot_longer(cols = starts_with("rank_"),
+               names_to = "source",
+               values_to = "rank") %>%
+  filter(!is.na(rank), !is.na(B3)) %>%
+  mutate(
+    source = recode(source,
+                    rank_ishamba = "iShamba",
+                    rank_otherorg = "Other organization",
+                    rank_neighbor = "Neighbor",
+                    rank_previous = "Previous experience"),
+    rank = as.factor(rank),
+    B3 = recode(B3,
+                "1" = "Male",
+                "2" = "Female")
+  )
+
+# Count frequencies
+rank_summary <- rank_data_long %>%
+  count(source, B3, rank, name = "freq") %>%
+  group_by(source, B3) %>%
+  mutate(
+    percent = round(100 * freq / sum(freq), 1),
+    label = ifelse(percent > 3, paste0(percent, "%"), "")
+  )
+
+# Plot the chart
+bc_rank_influence_gender <- ggplot(rank_summary, aes(x = source, y = percent, fill = rank)) +
+  geom_bar(stat = "identity", position = "stack", color = "black", width = 0.6) +
+  geom_text(aes(label = label), 
+            position = position_stack(vjust = 0.5),
+            size = 3.5,
+            family = "Verdana",
+            color = "black") +
+  facet_wrap(~B3) +
+  scale_fill_brewer(palette = "YlOrRd", direction = -1) +
+  labs(
+    x = "Information source",
+    y = "Percentage",
+    fill = "Rank"
+  ) +
+  theme_minimal(base_family = "Verdana") +
+  theme(
+    legend.position = "top",
+    axis.text = element_text(color = "black"),
+    axis.title = element_text(color = "black"),
+    strip.text = element_text(face = "bold", color = "black")
+  )
+
+# Save the chart
+ggsave(filename = "bc_rank_influence_gender.png",
+       plot = bc_rank_influence_gender,
+       width = 9,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       bg = "white")
+
+# Display the chart
+bc_rank_influence_gender
+
+```
+
+```{r}
+# Prepare data: pivot to long format
+rank_long <- data_intercrop %>%
+  select(B3, rank_ishamba, rank_otherorg, rank_neighbor, rank_previous) %>%
+  pivot_longer(
+    cols = starts_with("rank_"),
+    names_to = "source",
+    values_to = "rank"
+  ) %>%
+  filter(!is.na(B3), !is.na(rank)) %>%
+  mutate(
+    source = case_when(
+      source == "rank_ishamba" ~ "iShamba",
+      source == "rank_otherorg" ~ "Other organisation",
+      source == "rank_neighbor" ~ "Neighbor",
+      source == "rank_previous" ~ "Previous experience",
+    TRUE ~ source
+    ),
+    source = stringr::str_wrap(source, width = 12)  # Wrap text at ~12 characters
+  ) %>%
+  group_by(B3, source, rank) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(B3, source) %>%
+  mutate(percentage = round(100 * n / sum(n), 1)) %>%
+  mutate(label = ifelse(percentage >= 5, paste0(percentage, "%"), "")) %>%
+  ungroup()
+
+# Create the bar chart
+bc_ranked_sources_gender <- ggplot(rank_long, aes(x = source, y = percentage, fill = factor(rank))) +
+  geom_bar(stat = "identity", position = "stack", color = "black", width = 0.6) +
+  geom_text(aes(label = label),
+            position = position_stack(vjust = 0.5),
+            size = 3.5,
+            family = "Verdana",
+            color = "black") +
+  facet_wrap(~ B3) +
+  scale_fill_brewer(palette = "Pastel1", name = "Rank") +
+  labs(
+    x = "Source of intercropping advice",
+    y = "Percentage of responses"
+  ) +
+  theme_minimal(base_family = "Verdana") +
+  theme(
+    legend.position = "top",
+    panel.grid = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text = element_text(color = "black"),
+    axis.title = element_text(color = "black")
+  )
+
+# Save and display
+ggsave(
+  filename = "bc_ranked_sources_gender.png",
+  plot = bc_ranked_sources_gender,
+  width = 8,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  bg = "white"
+)
+
+bc_ranked_sources_gender
+
+```
+
+```{r}
+# Prepare rank data with readable names
+data_rank <- data_intercrop %>%
+  select(rank_ishamba, rank_otherorg, rank_neighbor, rank_previous) %>%
+  rename(
+    "iShamba" = rank_ishamba,
+    "Other organisation" = rank_otherorg,
+    "Neighbor" = rank_neighbor,
+    "Previous experience" = rank_previous
+  )
+
+# Remove missing values
+data_rank_clean <- na.omit(data_rank)
+
+# Compute Spearman correlation matrix
+data_corr_matrix <- cor(data_rank_clean, method = "spearman")
+
+# Convert to long format for ggplot
+data_corr_long <- reshape2::melt(data_corr_matrix)
+
+# Wrap axis labels to avoid overlap
+wrap_label <- function(x) gsub(" ", "\n", x)
+data_corr_long$Var1 <- wrap_label(data_corr_long$Var1)
+data_corr_long$Var2 <- wrap_label(data_corr_long$Var2)
+
+# Create heatmap
+hm_rank_info_sources <- ggplot(data_corr_long, aes(x = Var1, y = Var2, fill = value)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = round(value, 2)), color = "black", size = 4, family = "Verdana") +
+  scale_fill_gradient2(
+    low = "#d73027", mid = "white", high = "#1a9850",
+    midpoint = 0, limit = c(-1, 1), name = "Spearman\nCorrelation"
+  ) +
+  labs(
+    x = "Source of intercropping advice",
+    y = "Source of intercropping advice",
+    #title = "Correlation between ranked sources of intercropping advice"
+  ) +
+  theme_minimal(base_family = "Verdana") +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, color = "black"),
+    axis.text.y = element_text(color = "black"),
+    axis.title = element_text(color = "black"),
+    legend.title = element_text(color = "black"),
+    legend.text = element_text(color = "black"),
+    panel.grid = element_blank(),
+    axis.line = element_line(color = "black")
+  )
+
+# Save heatmap as PNG
+ggsave(
+  filename = "hm_rank_info_sources.png",
+  plot = hm_rank_info_sources,
+  width = 6,
+  height = 5,
+  dpi = 300,
+  units = "in",
+  bg = "white"
+)
+
+# Display the heatmap
+hm_rank_info_sources
+
+```
+
+```{r}
+# Prepare data: filter and calculate frequencies and percentages
+data_motivation_info <- data_intercrop %>%
+  filter(!is.na(D5_1), !is.na(D5_3), !is.na(intercrop_info_received)) %>%
+  group_by(D5_3, intercrop_info_received) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(D5_3) %>%
+  mutate(
+    percentage = round(100 * count / sum(count), 1),
+    label = paste0(count, ", ", percentage, "%")
+  ) %>%
+  ungroup()
+
+# Create the grouped bar chart
+cbc_motivation_info_access <- ggplot(data_motivation_info, aes(x = D5_3, y = percentage, fill = intercrop_info_received)) +
+  geom_bar(stat = "identity", position = position_dodge(width = 0.7), color = "black", width = 0.6) +
+  geom_text(
+    aes(label = label),
+    position = position_dodge(width = 0.7),
+    vjust = -0.3,
+    size = 3.5,
+    family = "Verdana",
+    color = "black"
+  ) +
+  labs(
+    x = "Main reason for selecting primary intercropping crop",
+    y = "Percentage of households",
+    fill = "Received intercropping info",
+    #title = "Access to Intercropping Information by Crop Selection Motivation"
+  ) +
+  theme_minimal(base_family = "Verdana") +
+  theme(
+    legend.position = "top",
+    panel.grid = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text = element_text(color = "black"),
+    axis.title = element_text(color = "black"),
+    plot.title = element_text(hjust = 0.5)
+  ) +
+  scale_fill_brewer(palette = "Set2") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  scale_x_discrete(labels = function(x) stringr::str_wrap(x, width = 20))
+
+# Save chart as PNG
+ggsave(
+  filename = "cbc_motivation_info_access.png",
+  plot = bc_motivation_info_access,
+  width = 9,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  bg = "white"
+)
+
+# Display chart
+cbc_motivation_info_access
+
+```
+
+# Advisories
+
+## E1 - gender
+
+```{r}
+# Prepare data
+data_e1 <- ispark_bl_data_clean %>%
+  filter(!is.na(E1), !is.na(B3)) %>%
+  group_by(B3, E1) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(B3) %>%
+  mutate(
+    percentage = round(100 * count / sum(count), 1),
+    label = ifelse(percentage > 3, paste0(percentage, "%"), "")
+  )
+
+# Create the plot
+sbc_e1_gender <- ggplot(data_e1, aes(x = B3, y = percentage, fill = E1)) +
+  geom_bar(stat = "identity", position = "stack", color = "black", width = 0.6) +
+  geom_text(aes(label = label),
+            position = position_stack(vjust = 0.5),
+            size = 4, # equivalent to approx 12 pt
+            family = "Verdana",
+            color = "black") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  scale_fill_brewer(palette = "Pastel1", name = "Received advisory") +
+  labs(x = "Gender of household head", y = "Percentage") +
+  theme_minimal(base_family = "Verdana", base_size = 12) +
+  theme(
+    panel.grid = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.title = element_text(color = "black", size = 12),
+    axis.text = element_text(color = "black", size = 12),
+    legend.title = element_text(color = "black", size = 12),
+    legend.text = element_text(color = "black", size = 12),
+    plot.title = element_blank()
+  )
+
+
+# Save the plot
+ggsave("sbc_e1_gender.png", plot = sbc_e1_gender,
+       dpi = 300, width = 9, height = 6, units = "in")
+
+# Display the plot
+sbc_e1_gender
+```
+
+# E2 - gender
+
+```{r}
+# Filter to only households that accessed climate info/advisory in 2024
+data_e2 <- ispark_bl_data_clean %>%
+  filter(E1 == "Yes", !is.na(B3))  # B3 is gender
+
+# Relevant E2 multi-select columns
+e2_cols <- c("E2_KMD", "E2_KALRO", "E2_Farm_Radio", "E2_Shamba_shape_up", "E2_Kilimo", "E2_iShamba")
+
+# Summary function per gender
+get_e2_summary <- function(data_subset, gender_label) {
+  data.frame(
+    source = e2_cols,
+    freq = colSums(data_subset[, e2_cols], na.rm = TRUE),
+    pct_cases = round((colSums(data_subset[, e2_cols], na.rm = TRUE) / nrow(data_subset)) * 100, 1),
+    gender = gender_label
+  )
+}
+
+# Split by gender
+data_e2_male <- data_e2 %>% filter(B3 == "Male")
+data_e2_female <- data_e2 %>% filter(B3 == "Female")
+
+# Get summary tables
+summary_e2_male <- get_e2_summary(data_e2_male, "Male")
+summary_e2_female <- get_e2_summary(data_e2_female, "Female")
+
+
+# Relabel sources for clarity
+label_map <- c(
+  "E2_KMD" = "KMD",
+  "E2_KALRO" = "KALRO",
+  "E2_Farm_Radio" = "Farm Radio",
+  "E2_Shamba_shape_up" = "Shamba Shape-Up",
+  "E2_Kilimo" = "Kilimo",
+  "E2_iShamba" = "iShamba"
+)
+
+summary_e2_male$source <- label_map[summary_e2_male$source]
+summary_e2_female$source <- label_map[summary_e2_female$source]
+
+# DISPLAY the outputs
+print("Summary for Male-headed households")
+print(summary_e2_male)
+
+print("Summary for Female-headed households")
+print(summary_e2_female)
+
+```
+
+```{r}
+# Filter out sources with 0% responses
+summary_e2_male_clean <- summary_e2_male %>%
+  filter(pct_cases > 0)
+
+# Plot
+fig_e2_male <- summary_e2_male_clean %>%
+  mutate(source = fct_reorder(source, pct_cases)) %>%
+  ggplot(aes(x = source, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#66c2a5", width = 0.4) +  # Soft green
+  geom_text(aes(label = paste0(pct_cases, "%")),
+            position = position_stack(vjust = 1),
+            color = "black",
+            size = 6,
+            family = "Verdana") +
+  ggtitle("Male") +
+  xlab("") + ylab("") +
+  theme_bw() +
+  coord_flip(ylim = c(0, max(summary_e2_male_clean$pct_cases) + 5), expand = TRUE) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.text.y = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_text(family = "Verdana", size = 14, face = "bold", color = "black"),
+    panel.border = element_rect(color = "black", fill = NA)
+  )
+
+# Save plot
+ggsave("E2_sources_male.png", plot = fig_e2_male, width = 9, height = 6, dpi = 300, bg = "white")
+
+# Display in RStudio
+fig_e2_male
+
+```
+
+```{r}
+# Filter out sources with 0% responses
+summary_e2_female_clean <- summary_e2_female %>%
+  filter(pct_cases > 0)
+
+# Plot
+fig_e2_female <- summary_e2_female_clean %>%
+  mutate(source = fct_reorder(source, pct_cases)) %>%
+  ggplot(aes(x = source, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#66c2a5", width = 0.4) +  # Same green
+  geom_text(aes(label = paste0(pct_cases, "%")),
+            position = position_stack(vjust = 1),
+            color = "black",
+            size = 6,
+            family = "Verdana") +
+  ggtitle("Female") +
+  xlab("") + ylab("") +
+  theme_bw() +
+  coord_flip(ylim = c(0, max(summary_e2_female_clean$pct_cases) + 5), expand = TRUE) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.text.y = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_text(family = "Verdana", size = 14, face = "bold", color = "black"),
+    panel.border = element_rect(color = "black", fill = NA)
+  )
+
+# Save plot
+ggsave("E2_sources_female.png", plot = fig_e2_female, width = 9, height = 6, dpi = 300, bg = "white")
+
+# Display in RStudio
+fig_e2_female
+
+```
+
+```{r}
+# Combine the plots vertically
+fig_e2_combined <- fig_e2_male / fig_e2_female +
+  plot_layout(ncol = 1)  # Stack vertically
+
+# Save combined figure
+ggsave("E2_sources_combined.png", plot = fig_e2_combined, width = 10, height = 12, dpi = 300, bg = "white")
+
+# Display in RStudio
+fig_e2_combined
+
+```
+
+E2 - practices
+
+```{r}
+
+# Function to create E2 summary and plot for a given filter
+create_e2_plot <- function(data, filter_var, title) {
+  
+  # Filter to households that received advisory (E1 == "Yes") and practiced given activity
+  subset <- data %>% filter(E1 == "Yes", !!sym(filter_var) == 1)
+  
+  # Define E2 columns
+  e2_cols <- c("E2_KMD", "E2_KALRO", "E2_Farm_Radio", 
+               "E2_Shamba_shape_up", "E2_Kilimo", "E2_iShamba")
+  
+  # Summarise
+  summary_tbl <- data.frame(
+    source = e2_cols,
+    freq = colSums(subset[, e2_cols], na.rm = TRUE),
+    pct_cases = round((colSums(subset[, e2_cols], na.rm = TRUE) / nrow(subset)) * 100, 1)
+  ) %>%
+    filter(pct_cases > 0) %>% 
+    mutate(
+      source = recode(source,
+                      "E2_KMD" = "KMD",
+                      "E2_KALRO" = "KALRO",
+                      "E2_Farm_Radio" = "Farm Radio",
+                      "E2_Shamba_shape_up" = "Shamba Shape-Up",
+                      "E2_Kilimo" = "Kilimo",
+                      "E2_iShamba" = "iShamba"),
+      source = str_wrap(source, width = 10)   # wrap long labels
+    )
+  
+  # Plot
+  p <- summary_tbl %>%
+    mutate(source = fct_reorder(source, pct_cases)) %>%
+    ggplot(aes(x = source, y = pct_cases)) +
+    geom_bar(stat = "identity", fill = "#66c2a5", width = 0.4) +
+    geom_text(aes(label = paste0(pct_cases, "%")),
+              position = position_stack(vjust = 1),
+              color = "black", size = 6, family = "Verdana") +
+    ggtitle(title) +
+    xlab("") + ylab("") +
+    theme_bw() +
+    coord_flip(ylim = c(0, max(summary_tbl$pct_cases) + 5), expand = TRUE) +
+    theme(
+      panel.grid.major = element_blank(),
+      panel.grid.minor = element_blank(),
+      axis.text.x = element_text(family = "Verdana", size = 12, color = "black"),
+      axis.text.y = element_text(family = "Verdana", size = 12, color = "black"),
+      plot.title = element_text(family = "Verdana", size = 14, face = "bold", color = "black"),
+      panel.border = element_rect(color = "black", fill = NA)
+    )
+  
+  return(p)
+}
+
+# Create 4 plots (now including irrigation)
+bc_cis_source_org   <- create_e2_plot(ispark_bl_data_clean, "D1_Org_fertilizer",   "Organic fertilizer users")
+bc_cis_source_inorg <- create_e2_plot(ispark_bl_data_clean, "D1_Inorg_fertilizers","Inorganic fertilizer users")
+bc_cis_source_inter <- create_e2_plot(ispark_bl_data_clean, "D1_Intercropping",    "Intercropping households")
+bc_cis_source_irrig <- create_e2_plot(ispark_bl_data_clean, "D1_Irrigation",       "Irrigation households")
+
+# Combine into 2x2 grid
+comb_cis_sources_practices <- (bc_cis_source_org | bc_cis_source_inorg) / (bc_cis_source_inter | bc_cis_source_irrig)
+
+# Save combined figure
+ggsave("comb_cis_sources_practices.png", plot = comb_cis_sources_practices,
+       width = 12, height = 10, dpi = 300, bg = "white")
+
+# Display in RStudio
+comb_cis_sources_practices
+
+
+```
+
+# Advisory channels - all hhs
+
+```{r}
+# Define advisory channel columns
+advisory_cols <- c("advisory_channels_TV",
+                   "advisory_channels_Radio",
+                   "advisory_channels_SMS",
+                   "advisory_channels_Digital",
+                   "advisory_channels_Ext_off")
+
+# Function to summarise advisory channels by gender
+get_advisory_summary <- function(data_subset, gender_label) {
+  data.frame(
+    source = advisory_cols,
+    freq = colSums(data_subset[, advisory_cols], na.rm = TRUE),
+    pct_cases = round((colSums(data_subset[, advisory_cols], na.rm = TRUE) / nrow(data_subset)) * 100, 1),
+    gender = gender_label
+  )
+}
+
+# Filter data: only households that received advisory info
+data_advisory <- ispark_bl_data_clean %>%
+  filter(E1 == "Yes", !is.na(B3))
+
+# Split by gender
+data_adv_male <- data_advisory %>% filter(B3 == "Male")
+data_adv_female <- data_advisory %>% filter(B3 == "Female")
+
+# Get summaries
+summary_adv_male <- get_advisory_summary(data_adv_male, "Male")
+summary_adv_female <- get_advisory_summary(data_adv_female, "Female")
+
+# Map readable labels
+label_map_adv <- c(
+  "advisory_channels_TV" = "TV",
+  "advisory_channels_Radio" = "Radio",
+  "advisory_channels_SMS" = "SMS",
+  "advisory_channels_Digital" = "Digital platforms",
+  "advisory_channels_Ext_off" = "Extension officers"
+)
+
+summary_adv_male$source <- label_map_adv[summary_adv_male$source]
+summary_adv_female$source <- label_map_adv[summary_adv_female$source]
+
+# Remove 0% categories
+summary_adv_male_clean <- summary_adv_male %>% filter(pct_cases > 0)
+summary_adv_female_clean <- summary_adv_female %>% filter(pct_cases > 0)
+
+# Male plot
+fig_adv_male <- summary_adv_male_clean %>%
+  mutate(source = fct_reorder(source, pct_cases)) %>%
+  ggplot(aes(x = source, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#66c2a5", width = 0.4) +
+  geom_text(aes(label = paste0(pct_cases, "%")),
+            position = position_stack(vjust = 1),
+            color = "black", size = 6, family = "Verdana") +
+  ggtitle("Male") +
+  xlab("") + ylab("") +
+  theme_bw() +
+  coord_flip(ylim = c(0, max(summary_adv_male_clean$pct_cases) + 5), expand = TRUE) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.text.y = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_text(family = "Verdana", size = 14, face = "bold", color = "black"),
+    panel.border = element_rect(color = "black", fill = NA)
+  )
+
+ggsave("advisory_channels_male.png", plot = fig_adv_male, width = 9, height = 6, dpi = 300, bg = "white")
+fig_adv_male
+
+# Female plot
+fig_adv_female <- summary_adv_female_clean %>%
+  mutate(source = fct_reorder(source, pct_cases)) %>%
+  ggplot(aes(x = source, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#66c2a5", width = 0.4) +
+  geom_text(aes(label = paste0(pct_cases, "%")),
+            position = position_stack(vjust = 1),
+            color = "black", size = 6, family = "Verdana") +
+  ggtitle("Female") +
+  xlab("") + ylab("") +
+  theme_bw() +
+  coord_flip(ylim = c(0, max(summary_adv_female_clean$pct_cases) + 5), expand = TRUE) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.text.y = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_text(family = "Verdana", size = 14, face = "bold", color = "black"),
+    panel.border = element_rect(color = "black", fill = NA)
+  )
+
+ggsave("advisory_channels_female.png", plot = fig_adv_female, width = 9, height = 6, dpi = 300, bg = "white")
+fig_adv_female
+
+# Combine vertically
+pacman::p_load(patchwork)
+
+fig_adv_combined_gender <- fig_adv_male / fig_adv_female +
+  plot_layout(ncol = 1)
+
+ggsave("fig_adv_combined_gender.png", plot = fig_adv_combined, width = 10, height = 12, dpi = 300, bg = "white")
+fig_adv_combined_gender
+
+```
+
+```{r}
+# Define advisory channel columns
+advisory_cols <- c("advisory_channels_TV",
+                   "advisory_channels_Radio",
+                   "advisory_channels_SMS",
+                   "advisory_channels_Digital",
+                   "advisory_channels_Ext_off")
+
+# Function to summarise advisory channels by practice
+get_advisory_summary <- function(data_subset, practice_label) {
+  data.frame(
+    source = advisory_cols,
+    freq = colSums(data_subset[, advisory_cols], na.rm = TRUE),
+    pct_cases = round((colSums(data_subset[, advisory_cols], na.rm = TRUE) / nrow(data_subset)) * 100, 1),
+    practice = practice_label
+  )
+}
+
+# Filter data: only households that received advisory info
+data_advisory <- ispark_bl_data_clean %>%
+  filter(E1 == "Yes")
+
+# Subset by practices (now with factors Yes/No handled as == "Yes")
+data_adv_org   <- data_advisory %>% filter(D1_Org_fertilizer == 1)
+data_adv_inorg <- data_advisory %>% filter(D1_Inorg_fertilizers == 1)
+data_adv_inter <- data_advisory %>% filter(D1_Intercropping == 1)
+data_adv_irrig <- data_advisory %>% filter(D1_Irrigation == 1)
+
+# Get summaries
+summary_adv_org   <- get_advisory_summary(data_adv_org,   "Organic fertilizer users")
+summary_adv_inorg <- get_advisory_summary(data_adv_inorg, "Inorganic fertilizer users")
+summary_adv_inter <- get_advisory_summary(data_adv_inter, "Intercropping households")
+summary_adv_irrig <- get_advisory_summary(data_adv_irrig, "Irrigation households")
+
+# Map readable labels
+label_map_adv <- c(
+  "advisory_channels_TV"      = "TV",
+  "advisory_channels_Radio"   = "Radio",
+  "advisory_channels_SMS"     = "SMS",
+  "advisory_channels_Digital" = "Digital platforms",
+  "advisory_channels_Ext_off" = "Extension officers"
+)
+
+summary_adv_org$source   <- label_map_adv[summary_adv_org$source]
+summary_adv_inorg$source <- label_map_adv[summary_adv_inorg$source]
+summary_adv_inter$source <- label_map_adv[summary_adv_inter$source]
+summary_adv_irrig$source <- label_map_adv[summary_adv_irrig$source]
+
+# Clean summaries (remove 0%)
+summary_adv_org_clean   <- summary_adv_org   %>% filter(pct_cases > 0)
+summary_adv_inorg_clean <- summary_adv_inorg %>% filter(pct_cases > 0)
+summary_adv_inter_clean <- summary_adv_inter %>% filter(pct_cases > 0)
+summary_adv_irrig_clean <- summary_adv_irrig %>% filter(pct_cases > 0)
+
+# Plot function
+make_plot <- function(df, title) {
+  df %>%
+    mutate(source = fct_reorder(source, pct_cases)) %>%
+    ggplot(aes(x = source, y = pct_cases)) +
+    geom_bar(stat = "identity", fill = "#66c2a5", width = 0.4) +
+    geom_text(aes(label = paste0(pct_cases, "%")),
+              position = position_stack(vjust = 1),
+              color = "black", size = 6, family = "Verdana") +
+    ggtitle(title) +
+    xlab("") + ylab("") +
+    theme_bw() +
+    coord_flip(ylim = c(0, max(df$pct_cases) + 5), expand = TRUE) +
+    theme(
+      panel.grid.major = element_blank(),
+      panel.grid.minor = element_blank(),
+      axis.text.x = element_text(family = "Verdana", size = 12, color = "black"),
+      axis.text.y = element_text(family = "Verdana", size = 12, color = "black"),
+      plot.title = element_text(family = "Verdana", size = 14, face = "bold", color = "black"),
+      panel.border = element_rect(color = "black", fill = NA)
+    )
+}
+
+# Create plots
+fig_adv_chan_org   <- make_plot(summary_adv_org_clean,   "Organic fertilizer users")
+fig_adv_chan_inorg <- make_plot(summary_adv_inorg_clean, "Inorganic fertilizer users")
+fig_adv_chan_inter <- make_plot(summary_adv_inter_clean, "Intercropping households")
+fig_adv_chan_irrig <- make_plot(summary_adv_irrig_clean, "Irrigation households")
+
+# Combine 2x2 layout
+pacman::p_load(patchwork)
+
+adv_chan_combined_practices <- (fig_adv_chan_org | fig_adv_chan_inorg) / (fig_adv_chan_inter | fig_adv_chan_irrig)
+
+# Save combined figure
+ggsave("adv_chan_combined_practices.png", plot = adv_chan_combined_practices,
+       width = 12, height = 10, dpi = 300, bg = "white")
+
+# Display in RStudio
+adv_chan_combined_practices
+
+```
+
+## Advisory frequency - all hhs
+
+```{r}
+
+# Define relevant variables and factor levels
+e3_vars <- c("E3_1", "E3_2", "E3_4", "E3_5", "E3_6")
+advisory_levels <- c("Rarely", "Monthly", "Weekly", "Daily")
+channel_levels <- c("TV", "Radio", "SMS", "Digital Platforms", "Extension officers")
+
+# Prepare long-form data
+e3_freq_data_long <- ispark_bl_data %>%
+  filter(E1 == "Yes") %>%  # Keep only advisory recipients
+  select(all_of(e3_vars)) %>%
+  mutate(row_id = row_number()) %>%
+  pivot_longer(
+    cols = all_of(e3_vars),
+    names_to = "channel",
+    values_to = "frequency"
+  ) %>%
+  filter(!is.na(frequency)) %>%  # Remove NAs
+  mutate(
+    channel = recode(channel,
+      "E3_1" = "TV",
+      "E3_2" = "Radio",
+      "E3_4" = "SMS",
+      "E3_5" = "Digital Platforms",
+      "E3_6" = "Extension officers"
+    ),
+    channel = factor(channel, levels = channel_levels),
+    frequency = factor(frequency, levels = advisory_levels)
+  ) %>%
+  group_by(channel, frequency) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(channel) %>%
+  mutate(
+    pct = round(100 * count / sum(count), 1),
+    label = ifelse(pct > 5, paste0(pct, "%"), "")
+  )
+
+# Create styled stacked bar chart with x and y axes only
+sbc_adv_freq_channel <- ggplot(e3_freq_data_long, aes(x = channel, y = pct, fill = frequency)) +
+  geom_bar(stat = "identity", color = "black", width = 0.65) +
+  geom_text(
+    aes(label = label),
+    position = position_stack(vjust = 0.5),
+    size = 3.5,
+    family = "Verdana",
+    color = "black"
+  ) +
+  scale_fill_brewer(palette = "Pastel1", name = "Frequency") +
+  scale_x_discrete(labels = function(x) str_wrap(x, width = 14)) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  labs(
+    x = "Advisory channel",
+    y = "Percentage of households"
+  ) +
+  theme_bw() +
+  theme(
+    text = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_blank(),
+    axis.title.y = element_text(size = 12, color = "black"),
+    axis.title.x = element_text(size = 12, color = "black"),
+    axis.text = element_text(size = 11, color = "black"),
+    legend.title = element_text(size = 12, color = "black"),
+    legend.text = element_text(size = 11, color = "black"),
+    legend.position = "right",
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.border = element_blank(),  # Removes the full box
+    axis.line = element_line(color = "black")  # Adds only x and y lines
+  )
+
+# Save and display the chart
+ggsave("sbc_adv_freq_channel.png", sbc_adv_freq_channel, width = 8, height = 5, dpi = 300)
+
+# Show the chart
+sbc_adv_freq_channel
+
+```
+
+## Advisory frequency - gender
+
+```{r}
+# Define relevant variables and factor levels
+e3_vars <- c("E3_1", "E3_2", "E3_4", "E3_5", "E3_6")
+advisory_levels <- c("Rarely", "Monthly", "Weekly", "Daily")
+channel_levels <- c("TV", "Radio", "SMS", "Digital Platforms", "Extension officers")
+
+# Prepare long-form data disaggregated by gender (B3)
+e3_freq_gender_data_long <- ispark_bl_data %>%
+  filter(E1 == "Yes") %>%
+  select(B3, all_of(e3_vars)) %>%
+  filter(!is.na(B3)) %>%
+  mutate(row_id = row_number()) %>%
+  pivot_longer(
+    cols = all_of(e3_vars),
+    names_to = "channel",
+    values_to = "frequency"
+  ) %>%
+  filter(!is.na(frequency)) %>%
+  mutate(
+    channel = recode(channel,
+      "E3_1" = "TV",
+      "E3_2" = "Radio",
+      "E3_4" = "SMS",
+      "E3_5" = "Digital Platforms",
+      "E3_6" = "Extension officers"
+    ),
+    channel = factor(channel, levels = channel_levels),
+    frequency = factor(frequency, levels = advisory_levels)
+  ) %>%
+  group_by(B3, channel, frequency) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(B3, channel) %>%
+  mutate(
+    pct = round(100 * count / sum(count), 1),
+    label = ifelse(pct > 5, paste0(pct, "%"), "")
+  )
+
+# Plot: keep facet labels (Male/Female), remove background only
+sbc_adv_freq_channel_gender <- ggplot(e3_freq_gender_data_long, aes(x = channel, y = pct, fill = frequency)) +
+  geom_bar(stat = "identity", color = "black", width = 0.65) +
+  geom_text(
+    aes(label = label),
+    position = position_stack(vjust = 0.5),
+    size = 3.5,
+    family = "Verdana",
+    color = "black"
+  ) +
+  facet_wrap(~B3, ncol = 2) +
+  scale_fill_brewer(palette = "Pastel1", name = "Frequency") +
+  scale_x_discrete(labels = function(x) str_wrap(x, width = 14)) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  labs(
+    x = "Advisory channel",
+    y = "Percentage of households"
+  ) +
+  theme_bw() +
+  theme(
+    text = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_blank(),
+    axis.title.y = element_text(size = 12, color = "black"),
+    axis.title.x = element_text(size = 12, color = "black"),
+    axis.text = element_text(size = 11, color = "black"),
+    legend.title = element_text(size = 12, color = "black"),
+    legend.text = element_text(size = 11, color = "black"),
+    legend.position = "right",
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.border = element_blank(),
+    axis.line = element_line(color = "black"),
+    strip.text = element_text(size = 12, family = "Verdana", color = "black"),  # Keep Male/Female labels
+    strip.background = element_blank()  # Remove strip bar background only
+  )
+
+# Save and display the chart
+ggsave("sbc_adv_freq_channel_gender.png", sbc_adv_freq_channel_gender, width = 10, height = 6, dpi = 300)
+
+# Show chart
+sbc_adv_freq_channel_gender
+
+```
+
+## Advisory frequency - practices
+
+```{r}
+# Define relevant variables and levels
+e3_vars <- c("E3_1", "E3_2", "E3_4", "E3_5", "E3_6")
+advisory_levels <- c("Rarely", "Monthly", "Weekly", "Daily")
+channel_levels <- c("TV", "Radio", "SMS", "Digital Platforms", "Extension officers")
+practice_vars <- c("D1_Org_fertilizer", "D1_Inorg_fertilizers", "D1_Intercropping", "D1_Irrigation")
+practice_labels <- c("Organic fertilizer", "Inorganic fertilizer", "Intercropping", "Irrigation")
+
+# Create a named list of filtered datasets by practice
+practice_data_list <- map2(practice_vars, practice_labels, ~ {
+  ispark_bl_data_clean %>%
+    filter(E1 == "Yes", .data[[.x]] == 1) %>%
+    select(all_of(e3_vars)) %>%
+    mutate(row_id = row_number()) %>%
+    pivot_longer(
+      cols = all_of(e3_vars),
+      names_to = "channel",
+      values_to = "frequency"
+    ) %>%
+    filter(!is.na(frequency)) %>%
+    mutate(
+      practice = .y,
+      channel = recode(channel,
+        "E3_1" = "TV",
+        "E3_2" = "Radio",
+        "E3_4" = "SMS",
+        "E3_5" = "Digital Platforms",
+        "E3_6" = "Extension officers"
+      ),
+      channel = factor(channel, levels = channel_levels),
+      frequency = factor(frequency, levels = advisory_levels)
+    )
+})
+
+# Combine all into one data frame
+e3_freq_practice_long <- bind_rows(practice_data_list)
+
+# Compute summary stats
+e3_freq_practice_summary <- e3_freq_practice_long %>%
+  group_by(practice, channel, frequency) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(practice, channel) %>%
+  mutate(
+    pct = round(100 * count / sum(count), 1),
+    label = ifelse(pct > 5, paste0(pct, "%"), "")
+  )
+
+# Plot the panel chart
+sbc_adv_freq_channel_practice <- ggplot(e3_freq_practice_summary, aes(x = channel, y = pct, fill = frequency)) +
+  geom_bar(stat = "identity", color = "black", width = 0.65) +
+  geom_text(
+    aes(label = label),
+    position = position_stack(vjust = 0.5),
+    size = 3.5,
+    family = "Verdana",
+    color = "black"
+  ) +
+  facet_wrap(~practice, ncol = 2) +
+  scale_fill_brewer(palette = "Pastel1", name = "Frequency") +
+  scale_x_discrete(labels = function(x) str_wrap(x, width = 14)) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  labs(
+    x = "Advisory channel",
+    y = "Percentage of households"
+  ) +
+  theme_bw() +
+  theme(
+    text = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_blank(),
+    axis.title.y = element_text(size = 12, color = "black"),
+    axis.title.x = element_text(size = 12, color = "black"),
+    axis.text = element_text(size = 11, color = "black"),
+    legend.title = element_text(size = 12, color = "black"),
+    legend.text = element_text(size = 11, color = "black"),
+    legend.position = "right",
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.border = element_blank(),
+    axis.line = element_line(color = "black"),
+    strip.text = element_text(size = 12, family = "Verdana", color = "black"),
+    strip.background = element_blank()
+  )
+
+# Save and show
+ggsave("sbc_adv_freq_channel_practices.png", sbc_adv_freq_channel_practice, width = 10, height = 7, dpi = 300)
+
+# Display chart
+sbc_adv_freq_channel_practice
+
+```
+
+## E4.1 What types of agro-advisory information did your household receive through \${advisory_channels_name} in 2024?
+
+# \*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*
+
+```{r}
+# Prepare data in long format
+e4_topics_long <- ispark_bl_received_cis_clean %>%
+  select(starts_with("E4_1_")) %>%
+  select(-c(E4_1_Other_sp, E4_1_other)) |> 
+  pivot_longer(
+    cols = everything(),
+    names_to = "topic",
+    values_to = "received"
+  ) %>%
+  filter(received == 1) %>%
+  count(topic) %>%
+  mutate(
+    percentage = round(100 * n / sum(n), 1),
+    label = paste0(percentage, "%"),
+    topic = str_remove(topic, "E4_1_"),  # clean label
+    topic = str_replace_all(topic, "_", " "),
+    topic = str_to_title(topic)
+  )
+
+# Plot: Single-color styled bar chart
+plot_e4_all <- ggplot(e4_topics_long, aes(x = reorder(topic, -percentage), y = percentage)) +
+  geom_col(fill = "#66c2a5", width = 0.6, color = "black") +
+  geom_text(
+    aes(label = label),
+    vjust = -0.3,
+    family = "Verdana",
+    size = 4,
+    color = "black"
+  ) +
+  labs(
+    x = "Type of advisory information received",
+    y = "Percentage of households"
+  ) +
+  ylim(0, max(e4_topics_long$percentage) + 10) +
+  theme_minimal() +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text.x = element_text(family = "Verdana", size = 12, color = "black", angle = 30, hjust = 1),
+    axis.text.y = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.title.x = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.title.y = element_text(family = "Verdana", size = 12, color = "black"),
+    legend.position = "none"
+  )
+
+# Save the plot
+ggsave("fig_E4_advisory_topics_overall.png", plot = plot_e4_all,
+       width = 7, height = 5, dpi = 300, units = "in", bg = "white")
+
+# Display the plot
+plot_e4_all
+
+
+```
+
+advisory_cols = adv_type_col get_advisory_summary = get_adv_type_summary gender_label = channel_label data_subset = adv_type_data summary_adv_male_clean = summary_adv_channel_tv
+
+E4_1_Crop_mgt, E4_1_Pest_ctrl, E4_1_Weather_info, E4_1_Mkt_prices, E4_1_Soil_fert, E4_1_Post_Harvest, E4_1_Input_avail, E4_1_Credit, E4_1_Irrigation, E4_1_Intercropping, E4_1_Land_prep, E4_1_Livestock, E4_1_Other_sp, "E4_1_other"
+
+```{r}
+# Define advisory channel columns
+adv_type_col <- c("E4_1_Crop_mgt",
+                   "E4_1_Pest_ctrl",
+                   "E4_1_Weather_info",
+                   "E4_1_Mkt_prices",
+                   "E4_1_Soil_fert",
+                   "E4_1_Post_Harvest",
+                  "E4_1_Input_avail",
+                  "E4_1_Credit",
+                  "E4_1_Irrigation",
+                  "E4_1_Intercropping",
+                  "E4_1_Land_prep",
+                  "E4_1_Livestock")
+
+# Function to summarise advisory channels by gender
+get_adv_type_summary <- function(adv_type_data, channel_label) {
+  data.frame(
+    source = adv_type_col,
+    freq = colSums(adv_type_data[, adv_type_col], na.rm = TRUE),
+    pct_cases = round((colSums(adv_type_data[, adv_type_col], na.rm = TRUE) / nrow(adv_type_data)) * 100, 1),
+    channel = channel_label
+  )
+}
+
+# Filter data: only households that received advisory info via c("TV", "Radio", "SMS", "Digital platforms", "Extension officers")
+data_adv_type <- ispark_bl_received_cis_clean %>%
+  select(c(advisory_channels_name, E4_1_Crop_mgt, E4_1_Pest_ctrl, E4_1_Weather_info, E4_1_Mkt_prices, E4_1_Soil_fert, E4_1_Post_Harvest, E4_1_Input_avail, E4_1_Credit, E4_1_Irrigation, E4_1_Intercropping, E4_1_Land_prep, E4_1_Livestock)) |> 
+  filter(advisory_channels_name %in% c("TV", "Radio", "SMS", "Digital platforms", "Extension officers"))
+
+# Split by advisory_channels_name
+data_adv_channel_tv <- data_adv_type %>% filter(advisory_channels_name == "TV")
+data_adv_channel_Radio <- data_adv_type %>% filter(advisory_channels_name == "Radio")
+data_adv_channel_SMS <- data_adv_type %>% filter(advisory_channels_name == "SMS")
+data_adv_channel_dp <- data_adv_type %>% filter(advisory_channels_name == "Digital platforms")
+data_adv_channel_eo <- data_adv_type %>% filter(advisory_channels_name == "Extension officers")
+
+# Get summaries
+summary_adv_channel_tv <- get_adv_type_summary(data_adv_channel_tv, "TV")
+summary_adv_channel_Radio <- get_adv_type_summary(data_adv_channel_Radio, "Radio")
+summary_adv_channel_SMS <- get_adv_type_summary(data_adv_channel_SMS, "SMS")
+summary_adv_channel_dp <- get_adv_type_summary(data_adv_channel_dp, "Digital platforms")
+summary_adv_channel_eo <- get_adv_type_summary(data_adv_channel_eo, "Extension officers")
+
+# Map readable labels
+label_map_adv_type <- c(
+  "E4_1_Crop_mgt" = "Crop management",
+  "E4_1_Pest_ctrl" = "Pest and disease Control",
+  "E4_1_Weather_info" = "Weather and climate information",
+  "E4_1_Mkt_prices" = "Market prices and trends",
+  "E4_1_Soil_fert" = "Soil fertility and fertilizer Use",
+  "E4_1_Post_Harvest" = "Post-harvest handling and storage",
+  "E4_1_Input_avail" = "Input availability and use",
+  "E4_1_Credit" = "Credit and financial services",
+  "E4_1_Irrigation" = "Irrigation and water management",
+  "E4_1_Intercropping" = "Intercropping",
+  "E4_1_Land_prep" = "Land preparation and planting methods",
+  "E4_1_Livestock" = "Livestock management"
+)
+
+summary_adv_channel_tv$source <- label_map_adv_type[summary_adv_channel_tv$source]
+summary_adv_channel_Radio$source <- label_map_adv_type[summary_adv_channel_Radio$source]
+summary_adv_channel_SMS$source <- label_map_adv_type[summary_adv_channel_SMS$source]
+summary_adv_channel_dp$source <- label_map_adv_type[summary_adv_channel_dp$source]
+summary_adv_channel_eo$source <- label_map_adv_type[summary_adv_channel_eo$source]
+
+# Remove 0% categories
+summary_adv_channel_tv_clean <- summary_adv_channel_tv %>% filter(pct_cases > 0)
+summary_adv_channel_Radio_clean <- summary_adv_channel_Radio %>% filter(pct_cases > 0)
+summary_adv_channel_SMS_clean <- summary_adv_channel_SMS %>% filter(pct_cases > 0)
+summary_adv_channel_dp_clean <- summary_adv_channel_dp %>% filter(pct_cases > 0)
+summary_adv_channel_eo_clean <- summary_adv_channel_eo %>% filter(pct_cases > 0)
+  
+## summary_adv_male_clean = summary_adv_channel_tv
+
+# TV plot
+fig_adv_channel_tv <- summary_adv_channel_tv_clean %>%
+  mutate(source = fct_reorder(source, pct_cases)) %>%
+  ggplot(aes(x = source, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#66c2a5", width = 0.6) +
+  geom_text(
+    aes(label = paste0(pct_cases, "%")),
+    position = position_stack(vjust = 1),
+    family = "Verdana",
+    size = 12/ .pt,  # Convert points to ggplot units (1 pt = 0.352778 mm)
+    color = "black"
+  ) +
+  ggtitle("TV") +
+  xlab("") + ylab("") +
+  theme_bw() +
+  coord_flip(ylim = c(0, max(summary_adv_channel_tv_clean$pct_cases) + 5), expand = TRUE) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(family = "Verdana", size = 12, color = "black"),
+    axis.text.y = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_text(family = "Verdana", size = 12, color = "black"),
+    panel.border = element_rect(color = "black", fill = NA)#,
+   # plot.margin = margin(t = 10, r = 10, b = 10, l = 10)
+  )
+
+# ggsave("advisory_channels_male.png", plot = fig_adv_male, width = 9, height = 6, dpi = 300, bg = "white")
+# fig_adv_male
+
+# Radio plot
+fig_adv_channel_Radio <- summary_adv_channel_Radio_clean %>%
+  mutate(source = fct_reorder(source, pct_cases)) %>%
+  ggplot(aes(x = source, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#66c2a5", width = 0.4) +
+  # geom_text(aes(label = paste0(pct_cases, "%")),
+  #           position = position_stack(vjust = 1),
+  #           color = "black", size = 6, family = "Verdana") +
+  geom_text(
+    aes(label = paste0(pct_cases, "%")),
+    position = position_stack(vjust = 1),
+    family = "Verdana",
+    size = 9 / .pt,  # Convert points to ggplot units (1 pt = 0.352778 mm)
+    color = "black"
+  ) +
+  ggtitle("Radio") +
+  xlab("") + ylab("") +
+  theme_bw() +
+  coord_flip(ylim = c(0, max(summary_adv_channel_Radio_clean$pct_cases) + 5), expand = TRUE) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(family = "Verdana", size = 9, color = "black"),
+    axis.text.y = element_text(family = "Verdana", size = 9, color = "black"),
+    plot.title = element_text(family = "Verdana", size = 9, color = "black"),
+    panel.border = element_rect(color = "black", fill = NA)
+  )
+
+# ggsave("advisory_channels_female.png", plot = fig_adv_female, width = 9, height = 6, dpi = 300, bg = "white")
+# fig_adv_female
+
+
+# SMS plot
+fig_adv_channel_SMS <- summary_adv_channel_SMS_clean %>%
+  mutate(source = fct_reorder(source, pct_cases)) %>%
+  ggplot(aes(x = source, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#66c2a5", width = 0.4) +
+  geom_text(
+    aes(label = paste0(pct_cases, "%")),
+    position = position_stack(vjust = 1),
+    family = "Verdana",
+    size = 9 / .pt,  # Convert points to ggplot units (1 pt = 0.352778 mm)
+    color = "black"
+  ) +
+  ggtitle("SMS") +
+  xlab("") + ylab("") +
+  theme_bw() +
+  coord_flip(ylim = c(0, max(summary_adv_channel_SMS_clean$pct_cases) + 5), expand = TRUE) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(family = "Verdana", size = 9, color = "black"),
+    axis.text.y = element_text(family = "Verdana", size = 9, color = "black"),
+    plot.title = element_text(family = "Verdana", size = 9,  color = "black"), # face = "bold",
+    panel.border = element_rect(color = "black", fill = NA)
+  )
+
+
+# Digital platforms plot
+fig_adv_channel_dp <- summary_adv_channel_dp_clean %>%
+  mutate(source = fct_reorder(source, pct_cases)) %>%
+  ggplot(aes(x = source, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#66c2a5", width = 0.4) +
+  geom_text(
+    aes(label = paste0(pct_cases, "%")),
+    position = position_stack(vjust = 1),
+    family = "Verdana",
+    size = 9 / .pt,  # Convert points to ggplot units (1 pt = 0.352778 mm)
+    color = "black"
+  ) +
+  ggtitle("Digital platforms") +
+  xlab("") + ylab("") +
+  theme_bw() +
+  coord_flip(ylim = c(0, max(summary_adv_channel_dp_clean$pct_cases) + 5), expand = TRUE) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(family = "Verdana", size = 9, color = "black"),
+    axis.text.y = element_text(family = "Verdana", size = 9, color = "black"),
+    plot.title = element_text(family = "Verdana", size = 9,  color = "black"), # face = "bold",
+    panel.border = element_rect(color = "black", fill = NA)
+  )
+
+# Digital platforms plot
+fig_adv_channel_eo <- summary_adv_channel_eo_clean %>%
+  mutate(source = fct_reorder(source, pct_cases)) %>%
+  ggplot(aes(x = source, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#66c2a5", width = 0.4) +
+  geom_text(
+    aes(label = paste0(pct_cases, "%")),
+    position = position_stack(vjust = 1),
+    family = "Verdana",
+    size = 9 / .pt,  # Convert points to ggplot units (1 pt = 0.352778 mm)
+    color = "black"
+  ) +
+  ggtitle("Extension officer") +
+  xlab("") + ylab("") +
+  theme_bw() +
+  coord_flip(ylim = c(0, max(summary_adv_channel_eo_clean$pct_cases) + 5), expand = TRUE) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(family = "Verdana", size = 9, color = "black"),
+    axis.text.y = element_text(family = "Verdana", size = 9, color = "black"),
+    plot.title = element_text(family = "Verdana", size = 9,  color = "black"), # face = "bold",
+    panel.border = element_rect(color = "black", fill = NA),
+    plot.margin = margin(t = 10, r = 10, b = 10, l = 10) 
+  )
+
+
+# Combine vertically using patchwork package
+
+fig_adv_type_combined_channel <- (
+  fig_adv_channel_tv /
+  fig_adv_channel_Radio /
+  fig_adv_channel_SMS /
+ # fig_adv_channel_dp /
+  fig_adv_channel_eo
+) + 
+  plot_layout(ncol = 1)
+
+# fig_adv_type_combined_channel <- fig_adv_channel_Radio / fig_adv_channel_Radio +
+#   plot_layout(ncol = 1)
+
+ ggsave("fig_adv_type_combined_channel.png", plot = fig_adv_type_combined_channel, width = 18, height = 18, dpi = 300, bg = "white")
+
+fig_adv_channel_tv
+
+fig_adv_type_combined_channel
+
+
+```
+
+### \*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*
+
+```{r, include=TRUE}
+# tv
+# Convert column names of irrig_type to a vector
+
+adv_topic_cols <- ispark_bl_received_cis_clean |> 
+  #select(c(advisory_channels_name, starts_with("E4_1_"))) |> 
+  select(-c(E4_1_Other_sp, E4_1_other)) 
+```
+
+# E4\_ tables
+
+## E4.1 What types of agro-advisory information did your household receive through \${advisory_channels_name} in 2024? - tv
+
+```{r, include=TRUE}
+
+adv_topic_tv_cols <- adv_topic_cols |> 
+  filter(advisory_channels_name == "TV") |> 
+  select(starts_with("E4_1_"))
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_adv_topic_tv <- data.frame(
+  adv_topic_tv_cats = names(adv_topic_tv_cols),
+  adv_topic_tv_freq = colSums(adv_topic_tv_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra adv_topic_tv.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any adv_topic_tv at all? It's constant across all rows but essential for correct % calculation. it’s the same across all adv_topic_tvs in the summary table.
+  # adv_topic_tv_Pct.of.Resp = round((colSums(adv_topic_tv_cols, na.rm = TRUE) / sum(adv_topic_tv_cols, na.rm = TRUE)) * 100, 1),
+  adv_topic_tv_Pct.of.Cases = round((colSums(adv_topic_tv_cols, na.rm = TRUE) / nrow(adv_topic_tv_cols)) * 100, 1)
+)
+
+data_adv_topic_tv
+
+# Replace shortened adv_topic_tv levels/values with readable values
+
+data_adv_topic_tv <- data_adv_topic_tv %>% 
+  mutate(
+    adv_topic_tv_cats = case_when(
+  
+      adv_topic_tv_cats == "E4_1_Crop_mgt" ~ "Crop Management",
+      adv_topic_tv_cats == "E4_1_Pest_ctrl" ~ "Pest and Disease Control",
+      adv_topic_tv_cats == "E4_1_Weather_info" ~ "Weather and Climate Information"  ,
+      adv_topic_tv_cats == "E4_1_Mkt_prices" ~ "Market Prices and Trends"  ,
+      adv_topic_tv_cats == "E4_1_Soil_fert" ~ "Soil Fertility and Fertilizer Use",
+      adv_topic_tv_cats == "E4_1_Post_Harvest" ~ "Post-Harvest Handling and Storage",
+      adv_topic_tv_cats == "E4_1_Input_avail" ~ "Input Availability and Use"  ,
+      adv_topic_tv_cats == "E4_1_Credit" ~ "Credit and Financial Services" ,
+      adv_topic_tv_cats == "E4_1_Irrigation" ~ "Irrigation and Water Management" ,
+      adv_topic_tv_cats == "E4_1_Intercropping" ~ "Intercropping"  ,
+      adv_topic_tv_cats == "E4_1_Land_prep" ~ "Land Preparation and Planting Methods",
+      adv_topic_tv_cats == "E4_1_Livestock" ~ "Livestock Management" ,  
+      
+      TRUE ~ adv_topic_tv_cats
+    ) #,
+    
+  #   adv_topic_tv_cats = fct_reorder(adv_topic_tv_cats, adv_topic_tv_Pct.of.Cases) # Sort for plotting only
+   ) #|> 
+  # 
+  # arrange(desc(adv_topic_tv_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_adv_topic_tv, "data_adv_topic_tv_summary.xlsx")
+
+data_adv_topic_tv
+
+
+```
+
+## E4.1 What types of agro-advisory information did your household receive through \${advisory_channels_name} in 2024? - radio
+
+```{r, include=TRUE}
+# radio
+adv_topic_radio_cols <- adv_topic_cols |> 
+  filter(advisory_channels_name == "Radio") |> 
+  select(starts_with("E4_1_"))
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_adv_topic_radio <- data.frame(
+  adv_topic_radio_cats = names(adv_topic_radio_cols),
+  adv_topic_radio_freq = colSums(adv_topic_radio_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra adv_topic_radio.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any adv_topic_radio at all? It's constant across all rows but essential for correct % calculation. it’s the same across all adv_topic_radios in the summary table.
+  # adv_topic_radio_Pct.of.Resp = round((colSums(adv_topic_radio_cols, na.rm = TRUE) / sum(adv_topic_radio_cols, na.rm = TRUE)) * 100, 1),
+  adv_topic_radio_Pct.of.Cases = round((colSums(adv_topic_radio_cols, na.rm = TRUE) / nrow(adv_topic_radio_cols)) * 100, 1)
+)
+
+data_adv_topic_radio
+
+# Replace shortened adv_topic_radio levels/values with readable values
+
+data_adv_topic_radio <- data_adv_topic_radio %>% 
+  mutate(
+    adv_topic_radio_cats = case_when(
+  
+      adv_topic_radio_cats == "E4_1_Crop_mgt" ~ "Crop Management",
+      adv_topic_radio_cats == "E4_1_Pest_ctrl" ~ "Pest and Disease Control",
+      adv_topic_radio_cats == "E4_1_Weather_info" ~ "Weather and Climate Information"  ,
+      adv_topic_radio_cats == "E4_1_Mkt_prices" ~ "Market Prices and Trends"  ,
+      adv_topic_radio_cats == "E4_1_Soil_fert" ~ "Soil Fertility and Fertilizer Use",
+      adv_topic_radio_cats == "E4_1_Post_Harvest" ~ "Post-Harvest Handling and Storage",
+      adv_topic_radio_cats == "E4_1_Input_avail" ~ "Input Availability and Use"  ,
+      adv_topic_radio_cats == "E4_1_Credit" ~ "Credit and Financial Services" ,
+      adv_topic_radio_cats == "E4_1_Irrigation" ~ "Irrigation and Water Management" ,
+      adv_topic_radio_cats == "E4_1_Intercropping" ~ "Intercropping"  ,
+      adv_topic_radio_cats == "E4_1_Land_prep" ~ "Land Preparation and Planting Methods",
+      adv_topic_radio_cats == "E4_1_Livestock" ~ "Livestock Management" ,  
+      
+      TRUE ~ adv_topic_radio_cats
+    ) #,
+    
+  #   adv_topic_radio_cats = fct_reorder(adv_topic_radio_cats, adv_topic_radio_Pct.of.Cases) # Sort for plotting only
+   ) #|> 
+  # 
+  # arrange(desc(adv_topic_radio_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_adv_topic_radio, "data_adv_topic_radio_summary.xlsx")
+
+data_adv_topic_radio
+
+
+```
+
+## E4.1 What types of agro-advisory information did your household receive through \${advisory_channels_name} in 2024? - SMS
+
+```{r, include=TRUE}
+
+adv_topic_sms_cols <- adv_topic_cols |> 
+  filter(advisory_channels_name == "SMS") |> 
+  select(starts_with("E4_1_"))
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_adv_topic_sms <- data.frame(
+  adv_topic_sms_cats = names(adv_topic_sms_cols),
+  adv_topic_sms_freq = colSums(adv_topic_sms_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra adv_topic_sms.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any adv_topic_sms at all? It's constant across all rows but essential for correct % calculation. it’s the same across all adv_topic_smss in the summary table.
+  # adv_topic_sms_Pct.of.Resp = round((colSums(adv_topic_sms_cols, na.rm = TRUE) / sum(adv_topic_sms_cols, na.rm = TRUE)) * 100, 1),
+  adv_topic_sms_Pct.of.Cases = round((colSums(adv_topic_sms_cols, na.rm = TRUE) / nrow(adv_topic_sms_cols)) * 100, 1)
+)
+
+data_adv_topic_sms
+
+# Replace shortened adv_topic_sms levels/values with readable values
+
+data_adv_topic_sms <- data_adv_topic_sms %>% 
+  mutate(
+    adv_topic_sms_cats = case_when(
+  
+      adv_topic_sms_cats == "E4_1_Crop_mgt" ~ "Crop Management",
+      adv_topic_sms_cats == "E4_1_Pest_ctrl" ~ "Pest and Disease Control",
+      adv_topic_sms_cats == "E4_1_Weather_info" ~ "Weather and Climate Information"  ,
+      adv_topic_sms_cats == "E4_1_Mkt_prices" ~ "Market Prices and Trends"  ,
+      adv_topic_sms_cats == "E4_1_Soil_fert" ~ "Soil Fertility and Fertilizer Use",
+      adv_topic_sms_cats == "E4_1_Post_Harvest" ~ "Post-Harvest Handling and Storage",
+      adv_topic_sms_cats == "E4_1_Input_avail" ~ "Input Availability and Use"  ,
+      adv_topic_sms_cats == "E4_1_Credit" ~ "Credit and Financial Services" ,
+      adv_topic_sms_cats == "E4_1_Irrigation" ~ "Irrigation and Water Management" ,
+      adv_topic_sms_cats == "E4_1_Intercropping" ~ "Intercropping"  ,
+      adv_topic_sms_cats == "E4_1_Land_prep" ~ "Land Preparation and Planting Methods",
+      adv_topic_sms_cats == "E4_1_Livestock" ~ "Livestock Management" ,  
+      
+      TRUE ~ adv_topic_sms_cats
+    ) #,
+    
+  #   adv_topic_sms_cats = fct_reorder(adv_topic_sms_cats, adv_topic_sms_Pct.of.Cases) # Sort for plotting only
+   ) #|> 
+  # 
+  # arrange(desc(adv_topic_sms_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_adv_topic_sms, "data_adv_topic_sms_summary.xlsx")
+
+data_adv_topic_sms
+
+
+```
+
+## E4.1 What types of agro-advisory information did your household receive through \${advisory_channels_name} in 2024? - Digital Platforms
+
+```{r, include=TRUE}
+
+adv_topic_dp_cols <- adv_topic_cols |> 
+  filter(advisory_channels_name == "Digital Platforms") |> 
+  select(starts_with("E4_1_"))
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_adv_topic_dp <- data.frame(
+  adv_topic_dp_cats = names(adv_topic_dp_cols),
+  adv_topic_dp_freq = colSums(adv_topic_dp_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra adv_topic_dp.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any adv_topic_dp at all? It's constant across all rows but essential for correct % calculation. it’s the same across all adv_topic_dps in the summary table.
+  # adv_topic_dp_Pct.of.Resp = round((colSums(adv_topic_dp_cols, na.rm = TRUE) / sum(adv_topic_dp_cols, na.rm = TRUE)) * 100, 1),
+  adv_topic_dp_Pct.of.Cases = round((colSums(adv_topic_dp_cols, na.rm = TRUE) / nrow(adv_topic_dp_cols)) * 100, 1)
+)
+
+data_adv_topic_dp
+
+# Replace shortened adv_topic_dp levels/values with readable values
+
+data_adv_topic_dp <- data_adv_topic_dp %>% 
+  mutate(
+    adv_topic_dp_cats = case_when(
+  
+      adv_topic_dp_cats == "E4_1_Crop_mgt" ~ "Crop Management",
+      adv_topic_dp_cats == "E4_1_Pest_ctrl" ~ "Pest and Disease Control",
+      adv_topic_dp_cats == "E4_1_Weather_info" ~ "Weather and Climate Information"  ,
+      adv_topic_dp_cats == "E4_1_Mkt_prices" ~ "Market Prices and Trends"  ,
+      adv_topic_dp_cats == "E4_1_Soil_fert" ~ "Soil Fertility and Fertilizer Use",
+      adv_topic_dp_cats == "E4_1_Post_Harvest" ~ "Post-Harvest Handling and Storage",
+      adv_topic_dp_cats == "E4_1_Input_avail" ~ "Input Availability and Use"  ,
+      adv_topic_dp_cats == "E4_1_Credit" ~ "Credit and Financial Services" ,
+      adv_topic_dp_cats == "E4_1_Irrigation" ~ "Irrigation and Water Management" ,
+      adv_topic_dp_cats == "E4_1_Intercropping" ~ "Intercropping"  ,
+      adv_topic_dp_cats == "E4_1_Land_prep" ~ "Land Preparation and Planting Methods",
+      adv_topic_dp_cats == "E4_1_Livestock" ~ "Livestock Management" ,  
+      
+      TRUE ~ adv_topic_dp_cats
+    ) #,
+    
+  #   adv_topic_dp_cats = fct_reorder(adv_topic_dp_cats, adv_topic_dp_Pct.of.Cases) # Sort for plotting only
+   ) #|> 
+  # 
+  # arrange(desc(adv_topic_dp_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_adv_topic_dp, "data_adv_topic_dp_summary.xlsx")
+
+data_adv_topic_dp
+
+
+```
+
+## E4.1 What types of agro-advisory information did your household receive through \${advisory_channels_name} in 2024? - Extension officers
+
+```{r, include=TRUE}
+
+adv_topic_eo_cols <- adv_topic_cols |> 
+  filter(advisory_channels_name == "Extension officers") |> 
+  select(starts_with("E4_1_"))
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_adv_topic_eo <- data.frame(
+  adv_topic_eo_cats = names(adv_topic_eo_cols),
+  adv_topic_eo_freq = colSums(adv_topic_eo_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra adv_topic_eo.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any adv_topic_eo at all? It's constant across all rows but essential for correct % calculation. it’s the same across all adv_topic_eos in the summary table.
+  # adv_topic_eo_Pct.of.Resp = round((colSums(adv_topic_eo_cols, na.rm = TRUE) / sum(adv_topic_eo_cols, na.rm = TRUE)) * 100, 1),
+  adv_topic_eo_Pct.of.Cases = round((colSums(adv_topic_eo_cols, na.rm = TRUE) / nrow(adv_topic_eo_cols)) * 100, 1)
+)
+
+data_adv_topic_eo
+
+# Replace shortened adv_topic_eo levels/values with readable values
+
+data_adv_topic_eo <- data_adv_topic_eo %>% 
+  mutate(
+    adv_topic_eo_cats = case_when(
+  
+      adv_topic_eo_cats == "E4_1_Crop_mgt" ~ "Crop Management",
+      adv_topic_eo_cats == "E4_1_Pest_ctrl" ~ "Pest and Disease Control",
+      adv_topic_eo_cats == "E4_1_Weather_info" ~ "Weather and Climate Information"  ,
+      adv_topic_eo_cats == "E4_1_Mkt_prices" ~ "Market Prices and Trends"  ,
+      adv_topic_eo_cats == "E4_1_Soil_fert" ~ "Soil Fertility and Fertilizer Use",
+      adv_topic_eo_cats == "E4_1_Post_Harvest" ~ "Post-Harvest Handling and Storage",
+      adv_topic_eo_cats == "E4_1_Input_avail" ~ "Input Availability and Use"  ,
+      adv_topic_eo_cats == "E4_1_Credit" ~ "Credit and Financial Services" ,
+      adv_topic_eo_cats == "E4_1_Irrigation" ~ "Irrigation and Water Management" ,
+      adv_topic_eo_cats == "E4_1_Intercropping" ~ "Intercropping"  ,
+      adv_topic_eo_cats == "E4_1_Land_prep" ~ "Land Preparation and Planting Methods",
+      adv_topic_eo_cats == "E4_1_Livestock" ~ "Livestock Management" ,  
+      
+      TRUE ~ adv_topic_eo_cats
+    ) #,
+    
+  #   adv_topic_eo_cats = fct_reorder(adv_topic_eo_cats, adv_topic_eo_Pct.of.Cases) # Sort for plotting only
+   ) #|> 
+  # 
+  # arrange(desc(adv_topic_eo_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_adv_topic_eo, "data_adv_topic_eo_summary.xlsx")
+
+data_adv_topic_eo
+
+
+```
+
+# E5\_ How useful was {channel} as a source of information for your household’s farming practices and decisions in 2024?
+
+E5.1 How useful was TV as a source of information for your household’s farming practices and decisions in 2024?
+
+E5.2 How useful was radio as a source of information for your household’s farming practices and decisions in 2024?
+
+E5.4 How useful was SMS (e.g., AgriTips) as a source of information for your household’s farming practices and decisions in 2024?
+
+E5.5 How useful were digital platforms (e.g., WhatsApp, Internet) as a source of information for your household’s farming practices and decisions in 2024?
+
+E5.6 How useful were extension officers as a source of information for your household’s farming practices and decisions in 2024?
+
+E5.8 How useful was \${advisory_channels_other} as a source of information for your household’s farming practices and decisions in 2024?
+
+"E5_1" "E5_2" "E5_4"\
+\[283\] "E5_5" "E5_6" "E5_8"
+
+Very useful Useful Not very useful Not useful at all
+
+```{r}
+
+# Define relevant variables and factor levels
+e5_vars <- c("E5_1", "E5_2", "E5_4", "E5_5", "E5_6")
+advisory_levels <- c("Very useful", "Useful", "Not very useful", "Not useful at all")
+channel_levels <- c("TV", "Radio", "SMS", "Digital platforms", "Extension officers")
+
+# Prepare long-form data
+e5_freq_data_long <- ispark_bl_data_clean %>%
+  filter(E1 == "Yes") %>%  # Keep only advisory recipients
+  select(all_of(e5_vars)) %>%
+  mutate(row_id = row_number()) %>%
+  pivot_longer(
+    cols = all_of(e5_vars),
+    names_to = "channel",
+    values_to = "frequency"
+  ) %>%
+  filter(!is.na(frequency)) %>%  # Remove NAs
+  mutate(
+    channel = recode(channel,
+      "E5_1" = "TV",
+      "E5_2" = "Radio",
+      "E5_4" = "SMS",
+      "E5_5" = "Digital platforms",
+      "E5_6" = "Extension officers"
+    ),
+    channel = factor(channel, levels = channel_levels),
+    frequency = factor(frequency, levels = advisory_levels)
+  ) %>%
+  group_by(channel, frequency) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(channel) %>%
+  mutate(
+    pct = round(100 * count / sum(count), 1),
+    label = ifelse(pct > 5, paste0(pct, "%"), "")
+  )
+
+# Create styled stacked bar chart with x and y axes only
+sbc_adv_useful_channel <- ggplot(e5_freq_data_long, aes(x = channel, y = pct, fill = frequency)) +
+  geom_bar(stat = "identity", color = "black", width = 0.65) +
+  geom_text(
+    aes(label = label),
+    position = position_stack(vjust = 0.5),
+    size = 3.5,
+    family = "Verdana",
+    color = "black"
+  ) +
+  scale_fill_brewer(palette = "Pastel1", name = "Frequency") +
+  scale_x_discrete(labels = function(x) str_wrap(x, width = 14)) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  labs(
+    x = "Advisory channel",
+    y = "Percentage of households"
+  ) +
+  theme_bw() +
+  theme(
+    text = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_blank(),
+    axis.title.y = element_text(size = 12, color = "black"),
+    axis.title.x = element_text(size = 12, color = "black"),
+    axis.text = element_text(size = 11, color = "black"),
+    legend.title = element_text(size = 12, color = "black"),
+    legend.text = element_text(size = 11, color = "black"),
+    legend.position = "right",
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.border = element_blank(),  # Removes the full box
+    axis.line = element_line(color = "black")  # Adds only x and y lines
+  )
+
+# Save and display the chart
+ggsave("sbc_adv_useful_channel.png", sbc_adv_useful_channel, width = 8, height = 5, dpi = 300)
+
+# Show the chart
+sbc_adv_useful_channel
+
+```
+
+# E7. Do you think the weather forecast information your household received at the beginning of each season in 2024 was helpful?
+
+```{r}
+# Prepare data
+data_e7 <- ispark_bl_data_clean %>%
+  filter(!is.na(E7), !is.na(B3)) %>%
+  group_by(B3, E7) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(B3) %>%
+  mutate(
+    percentage = round(100 * count / sum(count), 1),
+    label = ifelse(percentage > 3, paste0(percentage, "%"), "")
+  )
+
+# Create the plot
+sbc_e7_gender <- ggplot(data_e7, aes(x = B3, y = percentage, fill = E7)) +
+  geom_bar(stat = "identity", position = "stack", color = "black", width = 0.6) +
+  geom_text(aes(label = label),
+            position = position_stack(vjust = 0.5),
+            size = 4, # equivalent to approx 12 pt
+            family = "Verdana",
+            color = "black") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  scale_fill_brewer(palette = "Pastel1", name = "Information useful") +
+  labs(x = "Gender of household head", y = "Percentage") +
+  theme_minimal(base_family = "Verdana", base_size = 12) +
+  theme(
+    panel.grid = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.title = element_text(color = "black", size = 12),
+    axis.text = element_text(color = "black", size = 12),
+    legend.title = element_text(color = "black", size = 12),
+    legend.text = element_text(color = "black", size = 12),
+    plot.title = element_blank()
+  )
+
+
+# Save the plot
+ggsave("sbc_e7_gender.png", plot = sbc_e7_gender,
+       dpi = 300, width = 9, height = 6, units = "in")
+
+# Display the plot
+sbc_e7_gender
+```
+
+# E7\_
+
+E7.1 Which of the following best describes how climate information influenced your household’s planting schedule in 2024? E7.2 Which of the following best describes how climate information influenced your household’s decision to use monocropping or intercropping in 2024? E7.3 Which of the following best describes how climate information influenced your household’s choice of \${calc10} as the primary crop for intercropping in 2024?
+
+```{r}
+
+# Define relevant variables and factor levels
+e7_vars <- c("E71", "E72", "E73")
+influence_levels <- c("Not at all", "Slightly influenced", "Moderately influenced", "Strongly influenced")
+farm_decision_levels <- c("Planting schedule", "Mono/intercropping", "Choice of primary crop")
+
+# Prepare long-form data
+E7_freq_data_long <- ispark_bl_data_clean %>%
+  filter(E7 == "Yes") %>%  # Keep only advisory recipients
+  select(all_of(e7_vars)) %>%
+  mutate(row_id = row_number()) %>%
+  pivot_longer(
+    cols = all_of(e7_vars),
+    names_to = "farm_decision",
+    values_to = "frequency"
+  ) %>%
+  filter(!is.na(frequency)) %>%  # Remove NAs
+  mutate(
+    farm_decision = recode(farm_decision,
+      "E71" = "Planting schedule",
+      "E72" = "Mono/intercropping",
+      "E73" = "Choice of primary crop",
+          ),
+    farm_decision = factor(farm_decision, levels = farm_decision_levels),
+    frequency = factor(frequency, levels = influence_levels)
+  ) %>%
+  group_by(farm_decision, frequency) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(farm_decision) %>%
+  mutate(
+    pct = round(100 * count / sum(count), 1),
+    label = ifelse(pct > 5, paste0(pct, "%"), "")
+  )
+
+# Create styled stacked bar chart with x and y axes only
+sbc_ci_influence_farm_decision <- ggplot(E7_freq_data_long, aes(x = farm_decision, y = pct, fill = frequency)) +
+  geom_bar(stat = "identity", color = "black", width = 0.65) +
+  geom_text(
+    aes(label = label),
+    position = position_stack(vjust = 0.5),
+    size = 3.5,
+    family = "Verdana",
+    color = "black"
+  ) +
+  scale_fill_brewer(palette = "Pastel1", name = "Influence") +
+  scale_x_discrete(labels = function(x) str_wrap(x, width = 14)) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  labs(
+    x = "Farm decision",
+    y = "Percentage"
+  ) +
+  theme_bw() +
+  theme(
+    text = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_blank(),
+    axis.title.y = element_text(size = 12, color = "black"),
+    axis.title.x = element_text(size = 12, color = "black"),
+    axis.text = element_text(size = 11, color = "black"),
+    legend.title = element_text(size = 12, color = "black"),
+    legend.text = element_text(size = 11, color = "black"),
+    legend.position = "right",
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.border = element_blank(),  # Removes the full box
+    axis.line = element_line(color = "black")  # Adds only x and y lines
+  )
+
+# Save and display the chart
+ggsave("sbc_ci_influence_farm_decision.png", sbc_ci_influence_farm_decision, width = 8, height = 5, dpi = 300)
+
+# Show the chart
+sbc_ci_influence_farm_decision
+
+```
+
+# advisory_decision_period
+
+select_one decision_timing advisory_decision_period In 2024, when did your household make most farming decisions in relation to the advisory you received?
+
+Before receiving the advisory Immediately after Within 1 week Within 2 weeks Only after the rains started Did not use the advisory
+
+```{r}
+data_decision_timing_71 <- ispark_bl_data_clean |> 
+  filter(E71 %in% c("Slightly influenced", "Moderately influenced", "Strongly influenced") )
+
+```
+
+# fig E71
+
+E7.1 Which of the following best describes how climate information influenced your household’s planting schedule in 2024?
+
+```{r}
+# Summarize data and calculate percentages
+summary_decision_timing <- data_decision_timing_71 %>%
+  filter(!is.na(advisory_decision_period)) %>%
+  count(advisory_decision_period) %>%
+  mutate(
+    pct_cases = round(100 * n / sum(n), 1),
+    advisory_decision_period = factor(
+      advisory_decision_period,
+      levels = c(
+        "Before receiving the advisory",
+        "Immediately after",
+        "Within 1 week",
+        "Within 2 weeks",
+        "Only after the rains started",
+        "Did not use the advisory"
+      )
+    )
+  )
+
+# Create vertical bar chart
+fig_decision_timing <- ggplot(summary_decision_timing, aes(x = advisory_decision_period, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#66c2a5", width = 0.6) +
+  geom_text(aes(label = paste0(pct_cases, "%")),
+            vjust = -0.5,
+            color = "black",
+            size = 6,
+            family = "Verdana") +
+  ggtitle("When households made most farming decisions in relation to the advisory (2024)") +
+  xlab("") + ylab("") +
+  theme_bw() +
+  scale_y_continuous(limits = c(0, max(summary_decision_timing$pct_cases) + 5)) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(family = "Verdana", size = 12, color = "black", angle = 30, hjust = 1),
+    axis.text.y = element_text(family = "Verdana", size = 12, color = "black"),
+    plot.title = element_text(family = "Verdana", size = 14, face = "bold", color = "black"),
+    panel.border = element_rect(color = "black", fill = NA)
+  )
+
+# Save and display
+#ggsave("fig_decision_timing.png", plot = fig_decision_timing, width = 10, height = 6, dpi = 300, bg = "white")
+
+fig_decision_timing
+
+```
+
+```{r}
+# Same plot as above
+
+# Summarize data and calculate percentages
+summary_decision_timing_e71 <- data_decision_timing_71 %>%
+  filter(!is.na(advisory_decision_period)) %>%
+  count(advisory_decision_period) %>%
+  mutate(
+    pct_cases = round(100 * n / sum(n), 1),
+    advisory_decision_period = factor(
+      advisory_decision_period,
+      levels = c(
+        "Before receiving the advisory",
+        "Immediately after",
+        "Within 1 week",
+        "Within 2 weeks",
+        "Only after the rains started",
+        "Did not use the advisory"
+      )
+    )
+  )
+
+# Create vertical bar chart
+fig_decision_timing_e71 <- ggplot(summary_decision_timing_e71, aes(x = advisory_decision_period, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#fc8d62", width = 0.6) +  # Set orange color here
+  geom_text(aes(label = paste0(pct_cases, "%")),
+            vjust = -0.5,
+            color = "black",
+            size = 4,
+            family = "Verdana") +
+  xlab("Decision timing") + ylab("Percentage") +
+  theme_minimal(base_family = "Verdana") +
+  scale_y_continuous(limits = c(0, max(summary_decision_timing_e71$pct_cases) + 5)) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text.x = element_text(size = 12, color = "black", angle = 30, hjust = 0.9, lineheight = 0.9),
+    axis.text.y = element_text(size = 12, color = "black"),
+    plot.title = element_blank(),
+    panel.border = element_blank()
+  ) +
+  scale_x_discrete(labels = function(x) stringr::str_wrap(x, width = 20))
+
+# Save and display
+ggsave("fig_decision_timing_e71.png", plot = fig_decision_timing_e71, width = 10, height = 6, dpi = 300, bg = "white")
+fig_decision_timing_e71
+
+```
+
+## Fig E72
+
+E7.2 Which of the following best describes how climate information influenced your household’s decision to use monocropping or intercropping in 2024?
+
+```{r}
+data_decision_timing_e72 <- ispark_bl_data_clean |> 
+  filter(E72 %in% c("Slightly influenced", "Moderately influenced", "Strongly influenced") )
+
+# Summarize data and calculate percentages
+summary_decision_timing_e72 <- data_decision_timing_e72 %>%
+  filter(!is.na(advisory_decision_period)) %>%
+  count(advisory_decision_period) %>%
+  mutate(
+    pct_cases = round(100 * n / sum(n), 1),
+    advisory_decision_period = factor(
+      advisory_decision_period,
+      levels = c(
+        "Before receiving the advisory",
+        "Immediately after",
+        "Within 1 week",
+        "Within 2 weeks",
+        "Only after the rains started",
+        "Did not use the advisory"
+      )
+    )
+  )
+
+# Create vertical bar chart
+fig_decision_timing_e72 <- ggplot(summary_decision_timing_e72, aes(x = advisory_decision_period, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#fc8d62", width = 0.6) +  # Set orange color here
+  geom_text(aes(label = paste0(pct_cases, "%")),
+            vjust = -0.5,
+            color = "black",
+            size = 4,
+            family = "Verdana") +
+  xlab("Decision timing") + ylab("Percentage") +
+  theme_minimal(base_family = "Verdana") +
+  scale_y_continuous(limits = c(0, max(summary_decision_timing_e72$pct_cases) + 5)) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text.x = element_text(size = 12, color = "black", angle = 30, hjust = 0.9, lineheight = 0.9),
+    axis.text.y = element_text(size = 12, color = "black"),
+    plot.title = element_blank(),
+    panel.border = element_blank()
+  ) +
+  scale_x_discrete(labels = function(x) stringr::str_wrap(x, width = 20))
+
+# Save and display
+ggsave("fig_decision_timing_e72.png", plot = fig_decision_timing_e72, width = 10, height = 6, dpi = 300, bg = "white")
+fig_decision_timing_e72
+```
+
+## Fig E73
+
+E7.3 Which of the following best describes how climate information influenced your household’s choice of \${calc10} as the primary crop for intercropping in 2024?
+
+```{r}
+data_decision_timing_e73 <- ispark_bl_data_clean |> 
+  filter(E73 %in% c("Slightly influenced", "Moderately influenced", "Strongly influenced") )
+
+# Summarize data and calculate percentages
+summary_decision_timing_e73 <- data_decision_timing_e73 %>%
+  filter(!is.na(advisory_decision_period)) %>%
+  count(advisory_decision_period) %>%
+  mutate(
+    pct_cases = round(100 * n / sum(n), 1),
+    advisory_decision_period = factor(
+      advisory_decision_period,
+      levels = c(
+        "Before receiving the advisory",
+        "Immediately after",
+        "Within 1 week",
+        "Within 2 weeks",
+        "Only after the rains started",
+        "Did not use the advisory"
+      )
+    )
+  )
+
+# Create vertical bar chart
+fig_decision_timing_e73 <- ggplot(summary_decision_timing_e73, aes(x = advisory_decision_period, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#fc8d62", width = 0.6) +  # Set orange color here
+  geom_text(aes(label = paste0(pct_cases, "%")),
+            vjust = -0.5,
+            color = "black",
+            size = 4,
+            family = "Verdana") +
+  xlab("Decision timing") + ylab("Percentage") +
+  theme_minimal(base_family = "Verdana") +
+  scale_y_continuous(limits = c(0, max(summary_decision_timing_e73$pct_cases) + 5)) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text.x = element_text(size = 12, color = "black", angle = 30, hjust = 0.9, lineheight = 0.9),
+    axis.text.y = element_text(size = 12, color = "black"),
+    plot.title = element_blank(),
+    panel.border = element_blank()
+  ) +
+  scale_x_discrete(labels = function(x) stringr::str_wrap(x, width = 20))
+
+# Save and display
+ggsave("fig_decision_timing_e73.png", plot = fig_decision_timing_e73, width = 10, height = 6, dpi = 300, bg = "white")
+fig_decision_timing_e73
+```
+
+## Combined
+
+```{r}
+# Define decision timing levels
+decision_levels <- c(
+  "Before receiving the advisory",
+  "Immediately after",
+  "Within 1 week",
+  "Within 2 weeks",
+  "Only after the rains started",
+  "Did not use the advisory"
+)
+
+# Create a combined dataset with indicator tag
+data_combined_decision <- bind_rows(
+  ispark_bl_data_clean %>%
+    filter(E71 %in% c("Slightly influenced", "Moderately influenced", "Strongly influenced")) %>%
+    select(advisory_decision_period) %>%
+    mutate(source = "Planting schedule"),
+
+  ispark_bl_data_clean %>%
+    filter(E72 %in% c("Slightly influenced", "Moderately influenced", "Strongly influenced")) %>%
+    select(advisory_decision_period) %>%
+    mutate(source = "Mono/intercrop"),
+
+  ispark_bl_data_clean %>%
+    filter(E73 %in% c("Slightly influenced", "Moderately influenced", "Strongly influenced")) %>%
+    select(advisory_decision_period) %>%
+    mutate(source = "Choice of primary intercrop crop")
+) %>%
+  filter(!is.na(advisory_decision_period)) %>%
+  mutate(advisory_decision_period = factor(advisory_decision_period, levels = decision_levels))
+
+# Summarize percentages
+summary_combined <- data_combined_decision %>%
+  count(source, advisory_decision_period) %>%
+  group_by(source) %>%
+  mutate(pct_cases = round(100 * n / sum(n), 1))
+
+
+```
+
+```{r}
+# Create faceted plot
+
+fig_combined_decision_timing <- ggplot(summary_combined, aes(x = advisory_decision_period, y = pct_cases)) +
+  geom_bar(stat = "identity", fill = "#fc8d62", width = 0.6) +
+  geom_text(aes(label = paste0(pct_cases, "%")), 
+            vjust = -0.5, color = "black", size = 5, family = "Verdana") +
+  facet_wrap(~ source, ncol = 1) +
+  scale_x_discrete(labels = function(x) str_wrap(x, width = 20)) +
+  scale_y_continuous(limits = c(0, 60)) +  # <- Y-axis limit extended here
+  xlab("Decision timing") + ylab("Percentage") +
+  theme_minimal(base_family = "Verdana") +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.text.x = element_text(size = 13, color = "black", angle = 30, hjust = 0.9),
+    axis.text.y = element_text(size = 13, color = "black"),
+    strip.text = element_text(size = 13, face = "bold", color = "black"),
+    axis.title.x = element_text(family = "Verdana", size = 13, face = "bold"),
+    axis.title.y = element_text(family = "Verdana", size = 13, face = "bold"),
+    plot.title = element_blank()
+  )
+
+# Save and display
+ggsave("fig_combined_decision_timing_.png", plot = fig_combined_decision_timing, width = 10, height = 10, dpi = 300, bg = "white")
+fig_combined_decision_timing
+
+```
+
+## service_needs_2024 In 2024, which services did your household need around the time of receiving advisory information? - Organic fertilizer
+
+1 Loan for inputs 2 Hired labor 3 Irrigation services 4 Technical training 5 Market access 6 Insurance access 97 Other (specify)
+
+adv_topic = service_needs
+
+"service_needs_2024_inputs_loan" "service_needs_2024_Hired_labor" "service_needs_Irrig"\
+\[301\] "service_needs_training" "service_needs_2024_Market_access" "service_needs_Insurance"\
+\[304\] "service_needs_Other_sp"
+
+```{r, include=TRUE}
+# D1_Org_fertilizer
+
+service_needs_org_fert_cols <- ispark_bl_data_clean |> 
+  filter(D1_Org_fertilizer == 1 & E7 == "Yes") |> 
+  select(starts_with("service_needs_")) |> 
+  select(-c(service_needs_2024, service_needs_Other_sp))
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_service_needs_org_fert <- data.frame(
+  service_needs_org_fert_cats = names(service_needs_org_fert_cols),
+  service_needs_org_fert_freq = colSums(service_needs_org_fert_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra service_needs_org_fert.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any service_needs_org_fert at all? It's constant across all rows but essential for correct % calculation. it’s the same across all service_needs_org_ferts in the summary table.
+  # service_needs_org_fert_Pct.of.Resp = round((colSums(service_needs_org_fert_cols, na.rm = TRUE) / sum(service_needs_org_fert_cols, na.rm = TRUE)) * 100, 1),
+  service_needs_org_fert_Pct.of.Cases = round((colSums(service_needs_org_fert_cols, na.rm = TRUE) / nrow(service_needs_org_fert_cols)) * 100, 1)
+)
+
+data_service_needs_org_fert
+
+# Replace shortened service_needs_org_fert levels/values with readable values
+
+data_service_needs_org_fert <- data_service_needs_org_fert %>% 
+  mutate(
+    service_needs_org_fert_cats = case_when(
+  
+      service_needs_org_fert_cats == "service_needs_2024_inputs_loan" ~ "Loan for inputs",
+      service_needs_org_fert_cats == "service_needs_2024_Hired_labor" ~ "Hired labor",
+      service_needs_org_fert_cats == "service_needs_Irrig" ~ "Irrigation services"  ,
+      service_needs_org_fert_cats == "service_needs_training" ~ "Technical training"  ,
+      service_needs_org_fert_cats == "service_needs_2024_Market_access" ~ "Market access",
+      service_needs_org_fert_cats == "service_needs_Insurance" ~ "Insurance access",
+      
+      TRUE ~ service_needs_org_fert_cats
+    ) #,
+    
+  #   service_needs_org_fert_cats = fct_reorder(service_needs_org_fert_cats, service_needs_org_fert_Pct.of.Cases) # Sort for plotting only
+   ) #|> 
+  # 
+  # arrange(desc(service_needs_org_fert_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_service_needs_org_fert, "data_service_needs_org_fert_summary.xlsx")
+
+data_service_needs_org_fert
+
+
+```
+
+## service_needs_2024 In 2024, which services did your household need around the time of receiving advisory information? - Inrganic fertilizer
+
+```{r, include=TRUE}
+# D1_inorg_fertilizer
+
+service_needs_inorg_fert_cols <- ispark_bl_data_clean |> 
+  filter(D1_Inorg_fertilizers == 1 & E7 == "Yes") |> 
+  select(starts_with("service_needs_")) |> 
+  select(-c(service_needs_2024, service_needs_Other_sp))
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_service_needs_inorg_fert <- data.frame(
+  service_needs_inorg_fert_cats = names(service_needs_inorg_fert_cols),
+  service_needs_inorg_fert_freq = colSums(service_needs_inorg_fert_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra service_needs_inorg_fert.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any service_needs_inorg_fert at all? It's constant across all rows but essential for correct % calculation. it’s the same across all service_needs_inorg_ferts in the summary table.
+  # service_needs_inorg_fert_Pct.of.Resp = round((colSums(service_needs_inorg_fert_cols, na.rm = TRUE) / sum(service_needs_inorg_fert_cols, na.rm = TRUE)) * 100, 1),
+  service_needs_inorg_fert_Pct.of.Cases = round((colSums(service_needs_inorg_fert_cols, na.rm = TRUE) / nrow(service_needs_inorg_fert_cols)) * 100, 1)
+)
+
+data_service_needs_inorg_fert
+
+# Replace shortened service_needs_inorg_fert levels/values with readable values
+
+data_service_needs_inorg_fert <- data_service_needs_inorg_fert %>% 
+  mutate(
+    service_needs_inorg_fert_cats = case_when(
+  
+      service_needs_inorg_fert_cats == "service_needs_2024_inputs_loan" ~ "Loan for inputs",
+      service_needs_inorg_fert_cats == "service_needs_2024_Hired_labor" ~ "Hired labor",
+      service_needs_inorg_fert_cats == "service_needs_Irrig" ~ "Irrigation services"  ,
+      service_needs_inorg_fert_cats == "service_needs_training" ~ "Technical training"  ,
+      service_needs_inorg_fert_cats == "service_needs_2024_Market_access" ~ "Market access",
+      service_needs_inorg_fert_cats == "service_needs_Insurance" ~ "Insurance access",
+      
+      TRUE ~ service_needs_inorg_fert_cats
+    ) #,
+    
+  #   service_needs_inorg_fert_cats = fct_reorder(service_needs_inorg_fert_cats, service_needs_inorg_fert_Pct.of.Cases) # Sort for plotting only
+   ) #|> 
+  # 
+  # arrange(desc(service_needs_inorg_fert_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_service_needs_inorg_fert, "data_service_needs_inorg_fert_summary.xlsx")
+
+data_service_needs_inorg_fert
+
+
+```
+
+## service_needs_2024 In 2024, which services did your household need around the time of receiving advisory information? - Intercropping
+
+```{r, include=TRUE}
+# D1_Intercropping
+
+service_needs_intercrop_cols <- ispark_bl_data_clean |> 
+  filter(D1_Intercropping == 1 & E7 == "Yes") |> 
+  select(starts_with("service_needs_")) |> 
+  select(-c(service_needs_2024, service_needs_Other_sp))
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_service_needs_intercrop <- data.frame(
+  service_needs_intercrop_cats = names(service_needs_intercrop_cols),
+  service_needs_intercrop_freq = colSums(service_needs_intercrop_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra service_needs_intercrop.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any service_needs_intercrop at all? It's constant across all rows but essential for correct % calculation. it’s the same across all service_needs_intercrops in the summary table.
+  # service_needs_intercrop_Pct.of.Resp = round((colSums(service_needs_intercrop_cols, na.rm = TRUE) / sum(service_needs_intercrop_cols, na.rm = TRUE)) * 100, 1),
+  service_needs_intercrop_Pct.of.Cases = round((colSums(service_needs_intercrop_cols, na.rm = TRUE) / nrow(service_needs_intercrop_cols)) * 100, 1)
+)
+
+data_service_needs_intercrop
+
+# Replace shortened service_needs_intercrop levels/values with readable values
+
+data_service_needs_intercrop <- data_service_needs_intercrop %>% 
+  mutate(
+    service_needs_intercrop_cats = case_when(
+  
+      service_needs_intercrop_cats == "service_needs_2024_inputs_loan" ~ "Loan for inputs",
+      service_needs_intercrop_cats == "service_needs_2024_Hired_labor" ~ "Hired labor",
+      service_needs_intercrop_cats == "service_needs_Irrig" ~ "Irrigation services"  ,
+      service_needs_intercrop_cats == "service_needs_training" ~ "Technical training"  ,
+      service_needs_intercrop_cats == "service_needs_2024_Market_access" ~ "Market access",
+      service_needs_intercrop_cats == "service_needs_Insurance" ~ "Insurance access",
+      
+      TRUE ~ service_needs_intercrop_cats
+    ) #,
+    
+  #   service_needs_intercrop_cats = fct_reorder(service_needs_intercrop_cats, service_needs_intercrop_Pct.of.Cases) # Sort for plotting only
+   ) #|> 
+  # 
+  # arrange(desc(service_needs_intercrop_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_service_needs_intercrop, "data_service_needs_intercrop_summary.xlsx")
+
+data_service_needs_intercrop
+
+
+```
+
+## service_needs_2024 In 2024, which services did your household need around the time of receiving advisory information? - Irrigation
+
+```{r, include=TRUE}
+# D1_Irrigation
+
+service_needs_irrig_cols <- ispark_bl_data_clean |> 
+  filter(D1_Irrigation == 1 & E7 == "Yes") |> 
+  select(starts_with("service_needs_")) |> 
+  select(-c(service_needs_2024, service_needs_Other_sp))
+ 
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_service_needs_irrig <- data.frame(
+  service_needs_irrig_cats = names(service_needs_irrig_cols),
+  service_needs_irrig_freq = colSums(service_needs_irrig_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra service_needs_irrig.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any service_needs_irrig at all? It's constant across all rows but essential for correct % calculation. it’s the same across all service_needs_irrigs in the summary table.
+  # service_needs_irrig_Pct.of.Resp = round((colSums(service_needs_irrig_cols, na.rm = TRUE) / sum(service_needs_irrig_cols, na.rm = TRUE)) * 100, 1),
+  service_needs_irrig_Pct.of.Cases = round((colSums(service_needs_irrig_cols, na.rm = TRUE) / nrow(service_needs_irrig_cols)) * 100, 1)
+)
+
+data_service_needs_irrig
+
+# Replace shortened service_needs_irrig levels/values with readable values
+
+data_service_needs_irrig <- data_service_needs_irrig %>% 
+  mutate(
+    service_needs_irrig_cats = case_when(
+  
+      service_needs_irrig_cats == "service_needs_2024_inputs_loan" ~ "Loan for inputs",
+      service_needs_irrig_cats == "service_needs_2024_Hired_labor" ~ "Hired labor",
+      service_needs_irrig_cats == "service_needs_Irrig" ~ "Irrigation services"  ,
+      service_needs_irrig_cats == "service_needs_training" ~ "Technical training"  ,
+      service_needs_irrig_cats == "service_needs_2024_Market_access" ~ "Market access",
+      service_needs_irrig_cats == "service_needs_Insurance" ~ "Insurance access",
+      
+      TRUE ~ service_needs_irrig_cats
+    ) #,
+    
+  #   service_needs_irrig_cats = fct_reorder(service_needs_irrig_cats, service_needs_irrig_Pct.of.Cases) # Sort for plotting only
+   ) #|> 
+  # 
+  # arrange(desc(service_needs_irrig_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_service_needs_irrig, "data_service_needs_irrig_summary.xlsx")
+
+data_service_needs_irrig
+
+
+```
+
+# names
+
+```{r}
+names(ispark_bl_received_cis_clean)
+```
+
+```{r}
+unique(ispark_bl_data_clean$E5_5)
+```
+
+```{r}
+
+names(ispark_bl_data_clean)
+```
+
+# Comments
+
+## Convert Table 3 into a figure
+
+```{r, warning = FALSE}
+# Recreate Table 3 data (percentages only)
+edu_data <- tribble(
+  ~subcounty,        ~gender,                   ~Primary, ~Secondary, ~Certificate, ~Diploma, ~Undergrad, ~Postgrad, ~None,
+  "Kisumu Central",  "Female-headed households",   0,        0,          0,           0,        100,        0,        0,
+  "Kisumu East",     "Female-headed households",  16.7,     50,          0,          16.7,       16.7,      0,        0,
+  "Kisumu West",     "Female-headed households",  45.1,     39.2,        2,          11.8,        2,        0,        0,
+  "Muhoroni",        "Female-headed households",   0,       60,         20,           0,         20,        0,        0,
+  "Nyakach",         "Female-headed households",  12.5,     50,         25,           0,         12.5,      0,        0,
+  "Nyando",          "Female-headed households",  41.2,     47.1,        0,           5.9,        5.9,      0,        0,
+  "Seme",            "Female-headed households",  54.5,     45.5,        0,           0,          0,        0,        0,
+  "Kisumu Central",  "Male-headed households",     0,       50,         16.7,          0,        33.3,      0,        0,
+  "Kisumu East",     "Male-headed households",    12,       28,          8,          40,         12,        0,        0,
+  "Kisumu West",     "Male-headed households",    15.4,     28.2,       16.7,        23.1,       16.7,      0,        0,
+  "Muhoroni",        "Male-headed households",    15.4,     40.4,       13.5,        13.5,       15.4,      1.9,      0,
+  "Nyakach",         "Male-headed households",    13,       37,         13,          23.9,       10.9,      2.2,      0,
+  "Nyando",          "Male-headed households",    13.6,     44.1,        6.8,        18.6,       13.6,      3.4,      0,
+  "Seme",            "Male-headed households",     9.4,     34.4,       18.8,        25,          9.4,      0,        3.1
+)
+
+# Convert from wide to long format
+edu_long <- edu_data %>%
+  pivot_longer(cols = c(Primary, Secondary, Certificate, Diploma, Undergrad, Postgrad, None),
+               names_to = "education_level", values_to = "pct")
+
+# Factor order for education levels
+edu_long <- edu_long %>%
+  mutate(
+    subcounty = factor(subcounty,
+                       levels = c("Kisumu Central", "Kisumu East", "Kisumu West",
+                                  "Muhoroni", "Nyakach", "Nyando", "Seme")),
+    gender = factor(gender, levels = c("Female-headed households", "Male-headed households")),
+    education_level = factor(education_level,
+                             levels = c("None", "Primary", "Secondary", "Certificate",
+                                        "Diploma", "Undergrad", "Postgrad"))
+  )
+
+# Plot stacked bar chart faceted by gender
+fig_edu_dist <- ggplot(edu_long, aes(x = subcounty, y = pct, fill = education_level)) +
+  geom_bar(stat = "identity", width = 0.7, position = "stack") +
+  geom_text(aes(label = ifelse(pct > 0, paste0(pct, "%"), "")),
+            position = position_stack(vjust = 0.5),
+            color = "black", size = 3.5, family = "Verdana") +
+  facet_wrap(~ gender, ncol = 1) +
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.05))) +  # Bars float (not flush with x-axis)
+  scale_fill_brewer(palette = "Set2") +
+  labs(x = "Sub-county", y = "Percentage of households", fill = "Education level") +
+  theme_minimal(base_family = "Verdana") +
+  theme(
+    axis.text.x = element_text(size = 12, color = "black", angle = 30, hjust = 1),
+    axis.text.y = element_text(size = 12, color = "black"),
+    axis.title.x = element_text(size = 13, color = "black"),
+    axis.title.y = element_text(size = 13, color = "black"),
+    strip.text = element_text(size = 13, face = "bold", color = "black"),
+    legend.text = element_text(size = 12, color = "black"),
+    legend.title = element_text(size = 12, face = "bold", color = "black"),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black")
+  )
+
+# Save and display
+ggsave("fig_edu_dist.png", plot = fig_edu_dist, width = 11, height = 8, dpi = 300, bg = "white")
+fig_edu_dist
+
+```
+
+## Combine Table 10 and 11
+
+### Table 3
+
+```{r, include=TRUE}
+
+# Convert column names of irrig_type to a vector
+
+lstock_cols <- ispark_bl_data_clean |> 
+  select(starts_with("C5_")) |> 
+  select(-c(C5_1)) # select(-c(C5_Other_sp, C5_1))
+ # names()
+  
+# names(ispark_bl_irrig_c_clean)[5:12]
+
+# Step 2: Compute total_cases — households that grew at least one lstock
+# total_cases <- lstock_cols |>
+#   rowSums(na.rm = TRUE) |>             # sum across lstocks per household
+#   is_greater_than(0) |>                # logical vector: TRUE if they grew any lstock
+#   sum()                                # count how many TRUEs
+
+# Compute freq and % of irrig_type multiple responses and combine with irrig_type_cats to make a data frame data_irrig_type
+
+data_lstock <- data.frame(
+  lstock_cats = names(lstock_cols),
+  lstock_freq = colSums(lstock_cols, na.rm = TRUE),  
+  # Use na.rm = TRUE to handle NA values 
+  # Number of respondents ho selected a particulra lstock.
+  #total_cases = total_cases, 
+  # Number of repsondents who responded to this question. Similar to How many households reorted growing any lstock at all? It's constant across all rows but essential for correct % calculation. it’s the same across all lstocks in the summary table.
+  lstock_Pct.of.Resp = round((colSums(lstock_cols, na.rm = TRUE) / sum(lstock_cols, na.rm = TRUE)) * 100, 1),
+  lstock_Pct.of.Cases = round((colSums(lstock_cols, na.rm = TRUE) / nrow(lstock_cols)) * 100, 1)
+)
+
+data_lstock
+
+# Replace shortened lstock levels/values with readable values
+
+data_lstock <- data_lstock %>% 
+  mutate(
+    lstock_cats = str_remove(lstock_cats, "^C5_"),
+    lstock_cats = fct_reorder(lstock_cats, lstock_Pct.of.Cases) # Sort for plotting only
+  ) |> 
+  
+  arrange(desc(lstock_Pct.of.Cases))  # Sort for table output
+
+write_xlsx(data_lstock, "data_lstock_summary.xlsx")
+
+data_lstock
+
+
+```
+
+### Table 11
+
+```{r}
+
+no_of_lstock_summary <- ispark_bl_lstock_clean %>%
+  filter(!is.na(C6) & !is.na(livename) & livename != "Kienyeji") |> 
+  group_by(livename) %>%
+  summarise(
+    avg_c6 = round(mean(C6, na.rm = TRUE), 1),
+    sd_c6 = round(sd(C6, na.rm = TRUE), 1),
+    n_farmers = n()
+  ) |> 
+  
+  arrange(desc(n_farmers))
+
+write_xlsx(no_of_lstock_summary, "no_of_lstock_summary.xlsx")
+
+no_of_lstock_summary
+```
+
+## Irrigation months table
+
+```{r}
+# Recreate Table 17 data
+irrigation_monthly <- tribble(
+  ~Crop, ~Month, ~Households, ~Pct,
+  "Maize", "January", 22, 27.3,
+  "Maize", "February", NA, 22.7,
+  "Maize", "July", NA, 40.9,
+  "Maize", "August", NA, 22.7,
+  
+  "Kales (Sukuma wiki)", "January", 95, 35.8,
+  "Kales (Sukuma wiki)", "February", NA, 32.6,
+  "Kales (Sukuma wiki)", "March", NA, 22.1,
+  "Kales (Sukuma wiki)", "April", NA, 14.7,
+  "Kales (Sukuma wiki)", "May", NA, 9.5,
+  "Kales (Sukuma wiki)", "June", NA, 18.9,
+  "Kales (Sukuma wiki)", "July", NA, 36.8,
+  "Kales (Sukuma wiki)", "August", NA, 35.8,
+  "Kales (Sukuma wiki)", "September", NA, 31.6,
+  "Kales (Sukuma wiki)", "October", NA, 21.1,
+  "Kales (Sukuma wiki)", "November", NA, 24.2,
+  "Kales (Sukuma wiki)", "December", NA, 27.4,
+  
+  "Indigenous vegetables", "January", 66, 45.5,
+  "Indigenous vegetables", "February", NA, 36.4,
+  "Indigenous vegetables", "March", NA, 25.8,
+  "Indigenous vegetables", "April", NA, 13.6,
+  "Indigenous vegetables", "May", NA, 10.6,
+  "Indigenous vegetables", "June", NA, 22.7,
+  "Indigenous vegetables", "July", NA, 40.9,
+  "Indigenous vegetables", "August", NA, 34.8,
+  "Indigenous vegetables", "September", NA, 28.8,
+  "Indigenous vegetables", "October", NA, 16.7,
+  "Indigenous vegetables", "November", NA, 25.8,
+  "Indigenous vegetables", "December", NA, 30.3,
+  
+  "Tomatoes", "January", 22, 31.8,
+  "Tomatoes", "February", NA, 31.8,
+  "Tomatoes", "March", NA, 27.3,
+  "Tomatoes", "July", NA, 40.9,
+  "Tomatoes", "August", NA, 45.5,
+  "Tomatoes", "September", NA, 27.3,
+  "Tomatoes", "October", NA, 36.4,
+  "Tomatoes", "November", NA, 45.5,
+  "Tomatoes", "December", NA, 45.5,
+  
+  "Rice", "January", 26, 23.1,
+  "Rice", "February", NA, 23.1,
+  "Rice", "March", NA, 38.5,
+  "Rice", "April", NA, 30.8,
+  "Rice", "May", NA, 34.6,
+  "Rice", "June", NA, 46.2,
+  "Rice", "July", NA, 42.3,
+  "Rice", "August", NA, 57.7,
+  "Rice", "September", NA, 61.5,
+  "Rice", "October", NA, 50,
+  "Rice", "November", NA, 30.8,
+  "Rice", "December", NA, 23.1,
+  
+  "Leafy cowpea", "January", 9, 55.6,
+  "Leafy cowpea", "October", NA, 55.6
+)
+
+# Order months properly
+irrigation_monthly <- irrigation_monthly %>%
+  mutate(Month = factor(Month,
+                        levels = c("January","February","March","April","May",
+                                   "June","July","August","September","October",
+                                   "November","December")))
+
+# Add household totals to facet labels
+household_totals <- irrigation_monthly %>%
+  group_by(Crop) %>%
+  summarise(TotalHouseholds = max(Households, na.rm = TRUE), .groups = "drop")
+
+irrigation_monthly <- irrigation_monthly %>%
+  left_join(household_totals, by = "Crop") %>%
+  mutate(CropFacet = paste0(Crop, " (", TotalHouseholds, ")"))
+
+# Plot faceted line chart with x-axis tick marks
+fig_irrigation_monthly <- ggplot(irrigation_monthly, aes(x = Month, y = Pct, group = CropFacet)) +
+  geom_line(color = "#fc8d62", size = 1) +
+  geom_point(color = "#fc8d62", size = 2) +
+  geom_text(aes(label = ifelse(!is.na(Pct), Pct, "")),
+            vjust = -0.5, size = 3.5, family = "Verdana", color = "black") +
+  facet_wrap(~ CropFacet, scales = "free_y", ncol = 2) +
+  xlab("Month") + ylab("Percentage of households") +
+  scale_y_continuous(limits = c(0, 70), breaks = seq(0, 70, 10)) +
+  scale_x_discrete(drop = FALSE) +  # ensure all months appear
+  theme_minimal(base_family = "Verdana") +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.ticks.x = element_line(color = "black"),  # <- add x-axis ticks
+    axis.ticks.y = element_line(color = "black"),
+    axis.text.x = element_text(size = 12, color = "black", angle = 30, hjust = 1),
+    axis.text.y = element_text(size = 12, color = "black"),
+    axis.title.x = element_text(size = 13, face = "bold"),
+    axis.title.y = element_text(size = 13, face = "bold"),
+    strip.text = element_text(size = 13, face = "bold", color = "black")
+  )
+
+# Save and display
+ggsave("fig_irrigation_monthly_xticks.png", plot = fig_irrigation_monthly, width = 12, height = 8, dpi = 300, bg = "white")
+fig_irrigation_monthly
+
+```

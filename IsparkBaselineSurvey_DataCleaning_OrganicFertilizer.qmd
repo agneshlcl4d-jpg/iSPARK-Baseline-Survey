@@ -1,0 +1,291 @@
+---
+title: "ISPARK  Baseline Survey - Data Cleaning - Organic Fertilizer"
+author: "NjambiW"
+format: html
+editor: visual
+---
+
+## 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+## Clear the environment
+
+```{r}
+
+rm(list = ls())
+
+```
+
+## Loading necessary libraries
+
+```{r, include=FALSE}
+
+# Install pacman if not already installed
+
+if (!requireNamespace("pacman", quietly = TRUE)) install.packages("pacman")
+
+# Load and/or install all required packages using pacman
+
+pacman::p_load(
+  readxl,   # To read Excel files
+  # dplyr,    # For data manipulation
+  sf,       # For spatial (GIS) operations
+  dbscan,    # For density-based spatial clustering
+  tidyverse, Hmisc, labelled, magrittr, datawizard, gtsummary, gt, kableExtra, 
+  flextable, splitstackshape, lubridate, foreign, haven, codebook, summarytools, gsheet, knitr, writexl,
+  leaflet, RColorBrewer, janitor
+)
+# tidyverse includes the dplyr, ggplot2, tidyr, readr, stringr, forcats, tibble packages
+
+```
+
+## Set the working directory
+
+
+
+## Loading livestock repeat sheet
+
+
+```{r}
+ispark_bl_org_fert <- iSPARK_Baseline_Survey_2025_08_06_09_46_34_335105_group_name_removed_colName
+
+dim(ispark_bl_org_fert)
+```
+
+```{r}
+# Obtain column names
+
+names(ispark_bl_org_fert)
+```
+
+# Not done: Drop uncleaned/incosistent rows
+
+## Cleaning variables
+
+```{r}
+sort(unique(ispark_bl_org_fert$org_fert_index1), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_org_fert$org_fert_index2), na.last = TRUE) 
+```
+
+> Convert org_fert_index2 to integer.
+
+```{r}
+ispark_bl_org_fert <- ispark_bl_org_fert %>%
+  mutate(
+    org_fert_index2 = as.integer(org_fert_index2)
+  )
+
+class(ispark_bl_org_fert$org_fert_index2)
+
+sort(unique(ispark_bl_org_fert$org_fert_index2), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_org_fert$org_fert_name), na.last = TRUE) 
+```
+
+```{r}
+table(ispark_bl_org_fert$org_fert_name, useNA = "ifany")
+```
+
+> Cnvert org_fert_name to factor.
+
+```{r}
+ispark_bl_org_fert <- ispark_bl_org_fert |> 
+  mutate(
+    org_fert_name = factor(org_fert_name)
+  )
+
+sort(unique(ispark_bl_org_fert$org_fert_name), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_org_fert$orgf_qtty), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_org_fert$orgf_unit), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_org_fert$orgf_other_unit), na.last = TRUE) 
+```
+
+> Standardize orgf_other_unit and replace in orgf_unit. For orgf_other_unit %in% c("Farmer can not account" , "The farmer can not quantify since they clean the poultry house and spread the waste collected in the farm"), replace orgf_unit with NA_character. Drop orgf_other_unit.
+
+```{r}
+ispark_bl_org_fert |> 
+  select(orgf_unit, orgf_other_unit) |> 
+  filter(orgf_other_unit == "90kg bags")
+```
+
+```{r}
+ispark_bl_org_fert <- ispark_bl_org_fert |> 
+  mutate(
+    orgf_other_unit = case_when(
+      orgf_other_unit %in% c("Pick ups", "pickup", "Pickup", "Pickups") ~ "Pickups",
+      orgf_other_unit == "troughs" ~ "Troughs",
+      orgf_other_unit == "90kg bags" ~ "90 Kg bag",
+      TRUE ~ orgf_other_unit
+    ),
+    
+    orgf_unit = str_replace_all(orgf_unit, "Other \\(specify\\)",
+                                              replacement = orgf_other_unit),
+    orgf_unit = case_when(
+      orgf_unit %in% c("Farmer can not account" , "The farmer can not quantify since they clean the poultry house and spread the waste collected in the farm") ~ NA_character_,
+      TRUE ~ orgf_unit
+    ),
+    orgf_unit = factor(orgf_unit)
+  )
+
+sort(unique(ispark_bl_org_fert$orgf_unit), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_org_fert$`_index`), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_org_fert$`_parent_index`), na.last = TRUE) 
+```
+
+> Convert index and parent index into string
+
+```{r}
+ispark_bl_org_fert <- ispark_bl_org_fert |> 
+  mutate(
+    `_index` = as.character(`_index`),
+    `_parent_index` = as.character(`_parent_index`)
+    )
+
+sort(unique(ispark_bl_org_fert$`_parent_index`), na.last = TRUE) 
+
+sort(unique(ispark_bl_org_fert$`_index`), na.last = TRUE) 
+```
+
+# Drop cases for which consent == No, A1 != Kisumu, C1 \> 20
+
+```{r}
+# Load cases to drop
+
+ispark_bl_rows_to_drop <- read_excel("C:/Users/awanjau/OneDrive - CGIAR/Alliance/Alliance_2024/Ispark/iSPARK_BaselineSurvey_DataCleaning_Folder2/iSPARK_BaselineSurvey_DataCleaning_ParentData_WithAllIds/ispark_bl_rows_to_drop.xlsx")
+dim(ispark_bl_rows_to_drop)
+```
+
+```{r}
+ispark_bl_org_fert <- ispark_bl_org_fert |> 
+  filter(!(`_parent_index` %in% ispark_bl_rows_to_drop$`_index`))
+
+dim(ispark_bl_org_fert)
+```
+
+# Column names and labels
+
+```{r}
+column_labels <- c(
+  org_fert_index1 = "Position of this organic fertilizer in the selected list",
+org_fert_index2 = "Organic fertilizer code or choices value selected at this position",
+org_fert_name = "Organic fertilizer name (or Other if specified by farmer)",
+orgf_qtty = "How much ${org_fert_name} did your household apply in 2024?",
+orgf_unit = "What unit did you use to measure the ${org_fert_name} your household applied in 2024?",
+orgf_other_unit = "If the unit you used to measure ${org_fert_name} applied in 2024 is not listed, please specify it here.",
+`_id` = "_id",
+`_uuid` = "_uuid",
+`_submission_time` = "_submission_time",
+`_index` = "_index",
+`_parent_table_name` = "_parent_table_name",
+`_parent_index` = "_parent_index",
+`_tags` = "_tags",
+`_notes` = "_notes",
+`_version` = "_version",
+`_duration` = "_duration",
+`_submitted_by` = "_submitted_by",
+`_xform_id` = "_xform_id"
+
+)
+
+```
+
+# Set column labels
+
+```{r}
+ispark_bl_org_fert <- ispark_bl_org_fert %>%
+  set_variable_labels(.labels = column_labels)
+
+#View(ispark_bl_org_fert)
+```
+
+# Drop columns
+
+```{r}
+# Drop un-necessary columns
+
+ispark_bl_org_fert_clean <- ispark_bl_org_fert %>%
+  select(-c(
+     orgf_other_unit, "_id", "_uuid", "_submission_time", "_parent_table_name", "_tags",  "_notes",  "_version", "_duration",  "_submitted_by", "_xform_id"  
+  ))
+  
+# Check data dimension after dropping columns
+
+dim(ispark_bl_org_fert_clean) 
+```
+
+```{r}
+names(ispark_bl_org_fert_clean)
+```
+
+# Rename columns
+
+```{r}
+ispark_bl_org_fert_clean <- ispark_bl_org_fert_clean %>%
+  rename(
+    
+    index = `_index`,
+    parent_index = `_parent_index`
+    
+      )
+names(ispark_bl_org_fert_clean)
+```
+
+# Generate data dictionary
+
+```{r}
+# Data dictionary
+
+ispark_bl_org_fert_clean_dict <- look_for(ispark_bl_org_fert_clean, labels = TRUE, values = TRUE) #%>%
+  #dplyr::select(-c(missing, value_labels))
+
+kable(ispark_bl_org_fert_clean_dict)
+```
+
+# Export data dictionary to CSV
+
+```{r}
+#readr::write_csv(ispark_bl_inorg_fert_clean_dict, "ispark_bl_inorg_fert_clean_dict.csv")
+```
+
+# Export clean data to CSV
+
+```{r}
+readr::write_csv(ispark_bl_org_fert_clean, "ispark_bl_org_fert_clean.csv")
+```
+
+# Export clean data to STATA
+
+```{r}
+write_dta(ispark_bl_org_fert_clean, "ispark_bl_org_fert_clean.dta")
+```
+
+# Export clean data to R
+
+```{r}
+save(ispark_bl_org_fert_clean, file = "ispark_bl_org_fert_clean.RData")
+
+#View(ispark_bl_org_fert_clean)
+```

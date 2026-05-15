@@ -1,0 +1,595 @@
+---
+title: "ISPARK  Baseline Survey -  Data Cleaning - Irrigation_Repeat_c"
+author: "NjambiW"
+format: html
+editor: visual
+---
+
+## 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+## Clear the environment
+
+```{r}
+
+rm(list = ls())
+
+```
+
+## Loading necessary libraries
+
+```{r, include=FALSE}
+
+# Install pacman if not already installed
+
+if (!requireNamespace("pacman", quietly = TRUE)) install.packages("pacman")
+
+# Load and/or install all required packages using pacman
+
+pacman::p_load(
+  readxl,   # To read Excel files
+  # dplyr,    # For data manipulation
+  sf,       # For spatial (GIS) operations
+  dbscan,    # For density-based spatial clustering
+  tidyverse, Hmisc, labelled, magrittr, datawizard, gtsummary, gt, kableExtra, 
+  flextable, splitstackshape, lubridate, foreign, haven, codebook, summarytools, gsheet, knitr, writexl,
+  leaflet, RColorBrewer, janitor
+)
+# tidyverse includes the dplyr, ggplot2, tidyr, readr, stringr, forcats, tibble packages
+
+```
+
+## Set the working directory
+
+## Loading livestock repeat sheet
+
+```{r}
+ispark_bl_irrig_c <- iSPARK_Baseline_Survey_2025_08_06_09_46_34_335105_group_name_removed_colName
+
+dim(ispark_bl_irrig_c)
+```
+
+```{r}
+# Obtain column names
+
+names(ispark_bl_irrig_c)
+```
+
+# Not done: Drop uncleaned/incosistent rows
+
+## Cleaning variables
+
+```{r}
+sort(unique(ispark_bl_irrig_c$cropindex1), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$cropindex2), na.last = TRUE) 
+```
+
+> Convert cropindex2 to integer.
+
+```{r}
+ispark_bl_irrig_c <- ispark_bl_irrig_c %>%
+  mutate(
+    cropindex2 = as.integer(cropindex2)
+  )
+
+class(ispark_bl_irrig_c$cropindex2)
+
+sort(unique(ispark_bl_irrig_c$cropindex2), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$cropname), na.last = TRUE) 
+```
+
+```{r}
+ispark_bl_irrig_c |> 
+  select(cropindex2, cropname)  |> 
+  filter(cropindex2 == 97)
+```
+
+> Standardize cropname for which cropindex2 == 97. Replace cropname for which cropindex2 == 97 with cropindex2
+
+```{r}
+ispark_bl_irrig_c <- ispark_bl_irrig_c |> 
+  mutate(
+    cropname = case_when(
+      cropname == "spiderplant" ~ "Spider plant",
+      cropname == "Dolichos Lablab" ~ "Dolichos lablab",
+      cropname == "trees" ~ "Trees",
+      
+      TRUE ~ cropname
+    ),
+    
+    cropname = factor(cropname)
+  )
+
+sort(unique(ispark_bl_irrig_c$cropname), na.last = TRUE) 
+```
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_irrig_c$irrig_type), na.last = TRUE) 
+```
+
+```{r}
+# Obtain names of columns starting with "irrig_type."
+
+colnames_irrig_type <- ispark_bl_irrig_c %>%
+  select(starts_with("irrig_type.")) %>%
+  names()
+colnames_irrig_type
+```
+
+```{r}
+# Create a vector of column names starting with irrig_type.
+# Apply the class and sort(unique()) functions to each column
+
+results_irrig_type <- lapply(colnames_irrig_type, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_irrig_type <- class(ispark_bl_irrig_c[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_irrig_type <- sort(unique(ispark_bl_irrig_c[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_irrig_type = col_class_irrig_type, sorted_unique_irrig_type = sorted_uv_irrig_type)
+})
+
+# Assign names to the results for clarity
+
+names(results_irrig_type) <- colnames_irrig_type
+
+# Print the results
+
+results_irrig_type
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$irrig_type_other), na.last = TRUE) 
+```
+
+> irrig_type_other is balnk; drop it.
+
+```{r}
+sort(unique(ispark_bl_irrig_c$repeat_irrig_type_count), na.last = TRUE) 
+```
+
+> repeat_irrig_type_count is the number of times the repeat group will repeat questions. Drop this column; it is not necessary for any analysis.
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_irrig_c$irrig_water_source), na.last = TRUE) 
+```
+
+```{r}
+# Obtain names of columns starting with "irrig_water_source."
+
+colnames_irrig_water_source <- ispark_bl_irrig_c %>%
+  select(starts_with("irrig_water_source.")) %>%
+  names()
+colnames_irrig_water_source
+```
+
+```{r}
+# Create a vector of column names starting with irrig_water_source.
+# Apply the class and sort(unique()) functions to each column
+
+results_irrig_water_source <- lapply(colnames_irrig_water_source, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_irrig_water_source <- class(ispark_bl_irrig_c[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_irrig_water_source <- sort(unique(ispark_bl_irrig_c[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_irrig_water_source = col_class_irrig_water_source, sorted_unique_irrig_water_source = sorted_uv_irrig_water_source)
+})
+
+# Assign names to the results for clarity
+
+names(results_irrig_water_source) <- colnames_irrig_water_source
+
+# Print the results
+
+results_irrig_water_source
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$irrig_water_source_other), na.last = TRUE) 
+```
+
+> Statndardize irrig_water_source_other responses.
+
+```{r}
+ispark_bl_irrig_c <- ispark_bl_irrig_c |> 
+  mutate(
+    irrig_water_source_other = case_when(
+      irrig_water_source_other == "lake" ~ "Lake",
+      
+      TRUE ~ irrig_water_source_other
+    ),
+    
+    irrig_water_source_other = factor(irrig_water_source_other)
+  )
+
+sort(unique(ispark_bl_irrig_c$irrig_water_source_other), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$acres_irrigated), na.last = TRUE)
+```
+
+```{r}
+# Multi-select
+
+#sort(unique(ispark_bl_irrig_c$irrigated_months), na.last = TRUE)
+```
+
+```{r}
+# Obtain names of columns starting with "irrigated_months."
+
+colnames_irrigated_months<- ispark_bl_irrig_c %>%
+  select(starts_with("irrigated_months.")) %>%
+  names()
+colnames_irrigated_months
+```
+
+```{r}
+# Create a vector of column names starting with irrigated_months.
+# Apply the class and sort(unique()) functions to each column
+
+results_irrigated_months<- lapply(colnames_irrigated_months, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_irrigated_months<- class(ispark_bl_irrig_c[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_irrigated_months<- sort(unique(ispark_bl_irrig_c[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_irrigated_months= col_class_irrigated_months, sorted_unique_irrigated_months= sorted_uv_irrigated_months)
+})
+
+# Assign names to the results for clarity
+
+names(results_irrigated_months) <- colnames_irrigated_months
+
+# Print the results
+
+results_irrigated_months
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$repeat_month_count), na.last = TRUE)
+```
+
+> repeat_month_count is the number of times the repeat group will repeat questions. Drop this column; it is not necessary for any analysis.
+
+```{r}
+sort(unique(ispark_bl_irrig_c$yield_irrigated_dry), na.last = TRUE)
+```
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_irrig_c$yield_irrigated_dry_is0), na.last = TRUE)
+```
+
+```{r}
+ispark_bl_irrig_c |> 
+  select(yield_irrigated_dry, yield_irrigated_dry_is0) |> 
+  filter(yield_irrigated_dry != 0 & !is.na(yield_irrigated_dry_is0))
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$irrig_crop_unit), na.last = TRUE)
+```
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_irrig_c$other_irrig_crop_unit), na.last = TRUE)
+```
+
+> Standardize units in other_irrig_crop_unit. Other responses should be transfered to yield_irrigated_dry_is0.
+
+```{r}
+# ispark_bl_irrig_c <- ispark_bl_irrig_c |> 
+#   mutate(
+#     other_irrig_crop_unit = case_when(
+#       other_irrig_crop_unit %in% c("Pick ups", "pickup", "Pickup", "Pickups") ~ "Pickups",
+#       other_irrig_crop_unit == "troughs" ~ "Troughs",
+#       other_irrig_crop_unit == "90kg bags" ~ "90 Kg bag",
+#       TRUE ~ other_irrig_crop_unit
+#     ),
+#     
+#     orgf_unit = str_replace_all(orgf_unit, "Other \\(specify\\)",
+#                                               replacement = other_irrig_crop_unit),
+#     orgf_unit = case_when(
+#       orgf_unit %in% c("Farmer can not account" , "The farmer can not quantify since they clean the poultry house and spread the waste collected in the farm") ~ NA_character_,
+#       TRUE ~ orgf_unit
+#     ),
+#     orgf_unit = factor(orgf_unit)
+#   )
+# 
+# sort(unique(ispark_bl_irrig_c$orgf_unit), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$harvest_duration_value), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$harvest_duration_unit), na.last = TRUE)
+```
+
+> onvert harvest_duration_unit to factor.
+
+```{r}
+ispark_bl_irrig_c <- ispark_bl_irrig_c |> 
+  mutate(
+    harvest_duration_unit = factor(harvest_duration_unit)
+  )
+
+sort(unique(ispark_bl_irrig_c$harvest_duration_unit), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$harvest_length_value), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$harvest_length_unit), na.last = TRUE)
+```
+
+> Convert harvest_length_unit to ordinal. ispark_bl_irrig_c is not reverse coded.
+
+```{r}
+harvest_length_unit_levels <- c("Weeks",	"Months",	"Whole season",	"Only once in 2024")
+
+ispark_bl_irrig_c <- ispark_bl_irrig_c |> 
+  mutate(
+    harvest_length_unit = factor(harvest_length_unit, levels = harvest_length_unit_levels, ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_irrig_c$harvest_length_unit), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$`_index`), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_c$`_parent_index`), na.last = TRUE) 
+```
+
+> Convert index and parent index into string
+
+```{r}
+ispark_bl_irrig_c <- ispark_bl_irrig_c |> 
+  mutate(
+    `_index` = as.character(`_index`),
+    `_parent_index` = as.character(`_parent_index`)
+    )
+
+sort(unique(ispark_bl_irrig_c$`_parent_index`), na.last = TRUE) 
+
+sort(unique(ispark_bl_irrig_c$`_index`), na.last = TRUE) 
+```
+
+# Drop cases for which consent == No, A1 != Kisumu, C1 \> 20
+
+```{r}
+# Load cases to drop
+
+ispark_bl_rows_to_drop <- read_excel("C:/Users/awanjau/OneDrive - CGIAR/Alliance/Alliance_2024/Ispark/iSPARK_BaselineSurvey_DataCleaning_Folder2/iSPARK_BaselineSurvey_DataCleaning_ParentData_WithAllIds/ispark_bl_rows_to_drop.xlsx")
+dim(ispark_bl_rows_to_drop)
+```
+
+```{r}
+ispark_bl_irrig_c <- ispark_bl_irrig_c |> 
+  filter(!(`_parent_index` %in% ispark_bl_rows_to_drop$`_index`))
+
+dim(ispark_bl_irrig_c)
+```
+
+```{r}
+names(ispark_bl_irrig_c)
+```
+
+# Column names and labels
+
+```{r}
+column_labels <- c(
+  cropindex1 = "Position of this crop in the selected list",
+cropindex2 = "Crop code or choices value selected at this position",
+cropname = "Crop name (or Other if specified by farmer)",
+irrig_type = "What type of irrigation system did you use on ${cropname} in 2024?",
+`irrig_type.Drip irrigation` = "irrig_type.Drip irrigation",
+`irrig_type.Sprinkler irrigation` = "irrig_type.Sprinkler irrigation",
+`irrig_type.Flood/basin irrigation` = "irrig_type.Flood/basin irrigation",
+`irrig_type.Furrow irrigation` = "irrig_type.Furrow irrigation",
+`irrig_type.Canal irrigation` = "irrig_type.Canal irrigation",
+`irrig_type.Watering can/Bucket` = "irrig_type.Watering can/Bucket",
+`irrig_type.Hosepipe/pipe irrigation` = "irrig_type.Hosepipe/pipe irrigation",
+`irrig_type.Other (specify)` = "irrig_type.Other (specify)",
+irrig_type_other = "Please specify which irrigation systems you used in 2024.",
+repeat_irrig_type_count = "repeat_irrig_type_count",
+irrig_water_source = "What was the main source of water used to irrigate ${cropname} in 2024?",
+`irrig_water_source.Rivers/ Streams` = "irrig_water_source.Rivers/ Streams",
+`irrig_water_source.Rainwater harvesting` = "irrig_water_source.Rainwater harvesting",
+`irrig_water_source.Wells/Boreholes` = "irrig_water_source.Wells/Boreholes",
+`irrig_water_source.Ponds / Water pans` = "irrig_water_source.Ponds / Water pans",
+irrig_water_source.Springs = "irrig_water_source.Springs",
+`irrig_water_source.Swamps / Wetlands` = "irrig_water_source.Swamps / Wetlands",
+`irrig_water_source.Tap water / Piped water` = "irrig_water_source.Tap water / Piped water",
+`irrig_water_source.Community irrigation schemes` = "irrig_water_source.Community irrigation schemes",
+`irrig_water_source.Other (specify)` = "irrig_water_source.Other (specify)",
+irrig_water_source_other = "Please specify source of irrigation water in 2024.",
+acres_irrigated = "How many acres of ${cropname} were irrigated in 2024?",
+irrigated_months = "In which months was ${cropname} irrigated in 2024?",
+irrigated_months.January = "irrigated_months.January",
+irrigated_months.February = "irrigated_months.February",
+irrigated_months.March = "irrigated_months.March",
+irrigated_months.April = "irrigated_months.April",
+irrigated_months.May = "irrigated_months.May",
+irrigated_months.June = "irrigated_months.June",
+irrigated_months.July = "irrigated_months.July",
+irrigated_months.Aug = "irrigated_months.Aug",
+irrigated_months.September = "irrigated_months.September",
+irrigated_months.October = "irrigated_months.October",
+irrigated_months.November = "irrigated_months.November",
+irrigated_months.December = "irrigated_months.December",
+repeat_month_count = "repeat_month_count",
+yield_irrigated_dry = "How much of ${cropname} did you harvest from irrigated land in the year 2024?",
+yield_irrigated_dry_is0 = "What was the reason for having zero ${cropname} harvest from irrigated land in the year 2024?",
+irrig_crop_unit = "Unit of ${cropname} harvested.",
+other_irrig_crop_unit = "Other crop units",
+harvest_duration_value = "How many times did you harvest ${cropname} during the 2024 season?",
+harvest_duration_unit = "Was this number of times per week, per month, or over the whole season?",
+harvest_length_value = "For how long did you continue harvesting ${cropname} during the year 2024? (e.g., 2, 6, etc.)",
+harvest_length_unit = "What was the time unit? (e.g., weeks, months, or the whole season)",
+`_id` = "_id",
+`_uuid` = "_uuid",
+`_submission_time` = "_submission_time",
+`_index` = "_index",
+`_parent_table_name` = "_parent_table_name",
+`_parent_index` = "_parent_index",
+`_tags` = "_tags",
+`_notes` = "_notes",
+`_version` = "_version",
+`_duration` = "_duration",
+`_submitted_by` = "_submitted_by",
+`_xform_id` = "_xform_id"
+
+)
+
+```
+
+# Set column labels
+
+```{r}
+ispark_bl_irrig_c <- ispark_bl_irrig_c %>%
+  set_variable_labels(.labels = column_labels)
+
+#View(ispark_bl_irrig_c)
+```
+
+# Drop columns
+
+```{r}
+# Drop un-necessary columns
+
+ispark_bl_irrig_c_clean <- ispark_bl_irrig_c %>%
+  select(-c(
+     irrig_type_other, repeat_month_count, repeat_irrig_type_count, 
+     "_id", "_uuid", "_submission_time", "_parent_table_name", "_tags",  "_notes",  "_version", "_duration",  "_submitted_by", "_xform_id"  
+  ))
+  
+# Check data dimension after dropping columns
+
+dim(ispark_bl_irrig_c_clean) 
+```
+
+```{r}
+names(ispark_bl_irrig_c_clean)
+```
+
+# Rename columns
+
+```{r}
+ispark_bl_irrig_c_clean <- ispark_bl_irrig_c_clean %>%
+  rename(
+    
+    irrig_type_Drip = "irrig_type.Drip irrigation",
+irrig_type_Sprinkler = "irrig_type.Sprinkler irrigation",
+irrig_type_Flood = "irrig_type.Flood/basin irrigation",
+irrig_type_Furrow = "irrig_type.Furrow irrigation",
+irrig_type_Canal = "irrig_type.Canal irrigation",
+irrig_type_Water_can = "irrig_type.Watering can/Bucket",
+irrig_type_Hosepipe = "irrig_type.Hosepipe/pipe irrigation",
+irrig_type_Other_sp = "irrig_type.Other (specify)",
+irrig_water_source_Rivers = "irrig_water_source.Rivers/ Streams",
+irrig_water_source_Rainwater = "irrig_water_source.Rainwater harvesting",
+irrig_water_source_Wells = "irrig_water_source.Wells/Boreholes",
+irrig_water_source_Ponds = "irrig_water_source.Ponds / Water pans",
+irrig_water_source_Springs = "irrig_water_source.Springs",
+irrig_water_source_Swamps = "irrig_water_source.Swamps / Wetlands",
+irrig_water_source_Tap = "irrig_water_source.Tap water / Piped water",
+irrig_water_source_schemes = "irrig_water_source.Community irrigation schemes",
+irrig_water_source_Other_sp = "irrig_water_source.Other (specify)",
+irrigated_months_January = "irrigated_months.January",
+irrigated_months_February = "irrigated_months.February",
+irrigated_months_March = "irrigated_months.March",
+irrigated_months_April = "irrigated_months.April",
+irrigated_months_May = "irrigated_months.May",
+irrigated_months_June = "irrigated_months.June",
+irrigated_months_July = "irrigated_months.July",
+irrigated_months_Aug = "irrigated_months.Aug",
+irrigated_months_September = "irrigated_months.September",
+irrigated_months_October = "irrigated_months.October",
+irrigated_months_November = "irrigated_months.November",
+irrigated_months_December = "irrigated_months.December",
+index = "_index",
+parent_index = "_parent_index"
+
+      )
+
+names(ispark_bl_irrig_c_clean)
+```
+
+# Generate data dictionary
+
+```{r}
+# Data dictionary
+
+ispark_bl_irrig_c_clean_dict <- look_for(ispark_bl_irrig_c_clean, labels = TRUE, values = TRUE) #%>%
+  #dplyr::select(-c(missing, value_labels))
+
+kable(ispark_bl_irrig_c_clean_dict)
+```
+
+# Export data dictionary to CSV
+
+```{r}
+#readr::write_csv(ispark_bl_inorg_fert_clean_dict, "ispark_bl_inorg_fert_clean_dict.csv")
+```
+
+# Export clean data to CSV
+
+```{r}
+readr::write_csv(ispark_bl_irrig_c_clean, "ispark_bl_irrig_c_clean.csv")
+```
+
+# Export clean data to STATA
+
+```{r}
+write_dta(ispark_bl_irrig_c_clean, "ispark_bl_irrig_c_clean.dta")
+```
+
+# Export clean data to R
+
+```{r}
+save(ispark_bl_irrig_c_clean, file = "ispark_bl_irrig_c_clean.RData")
+
+#View(ispark_bl_irrig_c_clean)
+```

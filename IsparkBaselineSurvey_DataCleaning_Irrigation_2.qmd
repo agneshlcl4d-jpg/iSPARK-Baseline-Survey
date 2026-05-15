@@ -1,0 +1,284 @@
+---
+title: "ISPARK  Baseline Survey - Data Cleaning - Irrigation_Repeat_2"
+author: "NjambiW"
+format: html
+editor: visual
+---
+
+## 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+## Clear the environment
+
+```{r}
+
+rm(list = ls())
+
+```
+
+## Loading necessary libraries
+
+```{r, include=FALSE}
+
+# Install pacman if not already installed
+
+if (!requireNamespace("pacman", quietly = TRUE)) install.packages("pacman")
+
+# Load and/or install all required packages using pacman
+
+pacman::p_load(
+  readxl,   # To read Excel files
+  # dplyr,    # For data manipulation
+  sf,       # For spatial (GIS) operations
+  dbscan,    # For density-based spatial clustering
+  tidyverse, Hmisc, labelled, magrittr, datawizard, gtsummary, gt, kableExtra, 
+  flextable, splitstackshape, lubridate, foreign, haven, codebook, summarytools, gsheet, knitr, writexl,
+  leaflet, RColorBrewer, janitor
+)
+# tidyverse includes the dplyr, ggplot2, tidyr, readr, stringr, forcats, tibble packages
+
+```
+
+## Set the working directory
+
+## Loading livestock repeat sheet
+
+```{r}
+ispark_bl_irrig_2 <- iSPARK_Baseline_Survey_2025_08_06_09_46_34_335105_group_name_removed_colName
+
+dim(ispark_bl_irrig_2)
+```
+
+```{r}
+# Obtain column names
+
+names(ispark_bl_irrig_2)
+```
+
+# Not done: Drop uncleaned/incosistent rows
+
+## Cleaning variables
+
+```{r}
+sort(unique(ispark_bl_irrig_2$irrg_month_index1), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_2$irrg_month_index2), na.last = TRUE) 
+```
+
+> Convert irrg_month_index2 to integer.
+
+```{r}
+ispark_bl_irrig_2 <- ispark_bl_irrig_2 %>%
+  mutate(
+    irrg_month_index2 = as.integer(irrg_month_index2)
+  )
+
+class(ispark_bl_irrig_2$irrg_month_index2)
+
+sort(unique(ispark_bl_irrig_2$irrg_month_index2), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_2$month_name), na.last = TRUE) 
+```
+
+> Replace Aug with August, then convert month_name to factor.
+
+```{r}
+month_levels <- c("January",	"February",	"March",	"April",	"May",	"June",	"July",	"August",	"September",	"October",	"November",	"December")
+
+ispark_bl_irrig_2 <- ispark_bl_irrig_2 |> 
+  mutate(
+    month_name = str_replace_all(month_name, "Aug", "August"),
+    month_name = factor(month_name, levels = c(1,2,3,4,5,6,7,8,9,10,11,12), labels = month_levels)
+  )
+
+sort(unique(ispark_bl_irrig_2$month_name), na.last = TRUE) 
+```
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_irrig_2$freq_per_month), na.last = TRUE) 
+```
+
+> Convert freq_per_month to ordinal. freq_per_month is not reverse-coded.
+
+```{r}
+freq_per_month_levels <- c("Everyday",	"2 days a week",	"3 days a week",	"4 days a week",	"5 days a week",	"6 days a week")
+
+ispark_bl_irrig_2 <- ispark_bl_irrig_2 |> 
+  mutate(
+    freq_per_month = factor(freq_per_month, levels = freq_per_month_levels, ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_irrig_2$freq_per_month), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_2$irrigation_effectiveness), na.last = TRUE) 
+```
+
+> Convert irrigation_effectiveness to ordinal. irrigation_effectiveness is not reverse-coded.
+
+```{r}
+irrigation_effectiveness_levels <- c("Very high",	"High",	"Moderate",	"Low",	"Very low")
+
+ispark_bl_irrig_2 <- ispark_bl_irrig_2 |> 
+  mutate(
+    irrigation_effectiveness = factor(irrigation_effectiveness, levels = irrigation_effectiveness_levels, ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_irrig_2$irrigation_effectiveness), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_2$`_index`), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_irrig_2$`_parent_index`), na.last = TRUE) 
+```
+
+> Convert index and parent index into string
+
+```{r}
+ispark_bl_irrig_2 <- ispark_bl_irrig_2 |> 
+  mutate(
+    `_index` = as.character(`_index`),
+    `_parent_index` = as.character(`_parent_index`)
+    )
+
+sort(unique(ispark_bl_irrig_2$`_parent_index`), na.last = TRUE) 
+
+sort(unique(ispark_bl_irrig_2$`_index`), na.last = TRUE) 
+```
+
+# Drop cases for which consent == No, A1 != Kisumu, C1 \> 20
+
+```{r}
+# Load cases to drop
+
+ispark_bl_rows_to_drop <- read_excel("C:/Users/awanjau/OneDrive - CGIAR/Alliance/Alliance_2024/Ispark/iSPARK_BaselineSurvey_DataCleaning_Folder2/iSPARK_BaselineSurvey_DataCleaning_ParentData_WithAllIds/ispark_bl_rows_to_drop.xlsx")
+dim(ispark_bl_rows_to_drop)
+```
+
+```{r}
+ispark_bl_irrig_2 <- ispark_bl_irrig_2 |> 
+  filter(!(`_parent_index` %in% ispark_bl_rows_to_drop$`_index`))
+
+dim(ispark_bl_irrig_2)
+```
+
+# Column names and labels
+
+```{r}
+column_labels <- c(
+ irrg_month_index1 = "Position of this month in the selected list",
+irrg_month_index2 = "Month code or choices value selected at this position",
+month_name = "Month name",
+freq_per_month = "How often was ${cropname} irrigated in ${month_name} 2024?",
+irrigation_effectiveness = "Was this irrigation effective in enabling ${cropname} growth in ${month_name} 2024? (1=Low, 5=High)",
+`_id` = "_id",
+`_uuid` = "_uuid",
+`_submission_time` = "_submission_time",
+`_index` = "_index",
+`_parent_table_name` = "_parent_table_name",
+`_parent_index` = "_parent_index",
+`_tags` = "_tags",
+`_notes` = "_notes",
+`_version` = "_version",
+`_duration` = "_duration",
+`_submitted_by` = "_submitted_by",
+`_xform_id` = "_xform_id"
+ 
+)
+
+```
+
+\# Set column labels
+
+```{r}
+ispark_bl_irrig_2 <- ispark_bl_irrig_2 %>%
+  set_variable_labels(.labels = column_labels)
+
+#View(ispark_bl_irrig_2)
+```
+
+> Drop columns.
+
+```{r}
+names(ispark_bl_irrig_2)
+```
+
+```{r}
+# Drop un-necessary columns
+
+ispark_bl_irrig_2_clean <- ispark_bl_irrig_2 %>%
+  select(-c(
+     "_id", "_uuid", "_submission_time", "_parent_table_name", "_tags",  "_notes",  "_version", "_duration",  "_submitted_by", "_xform_id"  
+  ))
+  
+# Check data dimension after dropping columns
+
+dim(ispark_bl_irrig_2_clean) 
+```
+
+```{r}
+names(ispark_bl_irrig_2_clean)
+```
+
+# Rename columns
+
+```{r}
+ispark_bl_irrig_2_clean <- ispark_bl_irrig_2_clean %>%
+  rename(
+    
+    index = `_index`,
+    parent_index = `_parent_index`
+    
+      )
+names(ispark_bl_irrig_2_clean)
+```
+
+# Generate data dictionary
+
+```{r}
+# Data dictionary
+
+ispark_bl_irrig_2_clean_dict <- look_for(ispark_bl_irrig_2_clean, labels = TRUE, values = TRUE) #%>%
+  #dplyr::select(-c(missing, value_labels))
+
+kable(ispark_bl_irrig_2_clean_dict)
+```
+
+# Export data dictionary to CSV
+
+```{r}
+#readr::write_csv(ispark_bl_inorg_fert_clean_dict, "ispark_bl_inorg_fert_clean_dict.csv")
+```
+
+# Export clean data to CSV
+
+```{r}
+readr::write_csv(ispark_bl_irrig_2_clean, "ispark_bl_irrig_2_clean.csv")
+```
+
+# Export clean data to STATA
+
+```{r}
+write_dta(ispark_bl_irrig_2_clean, "ispark_bl_irrig_2_clean.dta")
+```
+
+# Export clean data to R
+
+```{r}
+save(ispark_bl_irrig_2_clean, file = "ispark_bl_irrig_2_clean.RData")
+
+#View(ispark_bl_irrig_2_clean)
+```

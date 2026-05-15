@@ -1,0 +1,3177 @@
+---
+title: "ISPARK  Baseline Survey - Data Cleaning - Parent Data "
+author: "NjambiW"
+format: html
+editor: visual
+---
+
+## 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+## Clear the environment
+
+```{r}
+
+rm(list = ls())
+
+```
+
+## Loading necessary libraries
+
+```{r, include=FALSE}
+
+# Install pacman if not already installed
+
+if (!requireNamespace("pacman", quietly = TRUE)) install.packages("pacman")
+
+# Load and/or install all required packages using pacman
+
+pacman::p_load(
+  readxl,   # To read Excel files
+  # dplyr,    # For data manipulation
+  sf,       # For spatial (GIS) operations
+  dbscan,    # For density-based spatial clustering
+  tidyverse, Hmisc, labelled, magrittr, datawizard, gtsummary, gt, kableExtra, 
+  flextable, splitstackshape, lubridate, foreign, haven, codebook, summarytools, gsheet, knitr, writexl,
+  leaflet, RColorBrewer, janitor
+)
+# tidyverse includes the dplyr, ggplot2, tidyr, readr, stringr, forcats, tibble packages
+
+```
+
+## Set the working directory
+
+
+
+## Loading data/parent sheet
+
+
+```{r}
+ispark_bl_data <- iSPARK_Baseline_Survey_2025_08_12_06_18_29_700116_group_name_removed_colName
+```
+
+# Save cases to drop (consent == No, A1 != Kisumu, C1 \> 20)
+
+```{r}
+ispark_bl_rows_to_drop <- ispark_bl_data |> 
+  filter(A1 != "Kisumu" | consent == "No" | C1 > 20 ) 
+
+ispark_bl_rows_to_drop
+
+write_xlsx(ispark_bl_rows_to_drop, "ispark_bl_rows_to_drop.xlsx")
+```
+
+```{r}
+# Obtain column names
+
+#names(ispark_bl_data)
+```
+
+```{r}
+# Drop consent == No
+ 
+ unique(ispark_bl_data$consent)
+```
+
+```{r}
+table(ispark_bl_data$consent, useNA = "ifany")
+```
+
+```{r}
+# Drop consent == No
+
+ispark_bl_data <- ispark_bl_data |> 
+  filter(consent == "Yes")
+
+dim(ispark_bl_data)
+ 
+ 
+```
+
+```{r}
+unique(ispark_bl_data$A1)
+```
+
+```{r}
+table(ispark_bl_data$A1, useNA = "ifany")
+```
+
+```{r}
+# Drop rows with non-Kisumu farmers
+
+ispark_bl_data <- ispark_bl_data |> 
+  filter(A1 == "Kisumu" )
+
+dim(ispark_bl_data)
+```
+
+```{r}
+#unique(ispark_bl_data$id)
+
+```
+
+```{r}
+# # Check rows with duplicate farmer ids
+
+# dup_rows_id <- ispark_bl_data |> 
+#   filter(duplicated(id) | duplicated(id, fromLast = TRUE))
+#   
+# dim(dup_rows_id)
+# 
+# write_xlsx(dup_rows_id, "dup_rows_id_22.xlsx")
+```
+
+```{r}
+# Drop rows with duplicate farmer ids
+
+# ispark_bl_data <- ispark_bl_data |> 
+#   filter(!(id %in% dup_rows_id$id))
+# 
+# dim(ispark_bl_data)
+```
+
+```{r}
+# # Check rows with duplicate farmer phone number
+
+# dup_rows_phone <- ispark_bl_data |> 
+#   filter(!is.na(phone) & phone != "") |> # Removes blank phone numbers
+#   filter(duplicated(phone) | duplicated(phone, fromLast = TRUE))
+#   
+# dim(dup_rows_phone)
+
+```
+
+# Examine duplicate rows
+
+```{r}
+ispark_bl_data %>% # package janitor
+  get_dupes()
+```
+
+> There are no duplicate rows.
+
+# Examine duplicate rows - method 2
+
+```{r}
+duplicate_rows <- duplicated(ispark_bl_data) | duplicated(ispark_bl_data, fromLast = TRUE)
+
+# Display the duplicate rows
+
+print(ispark_bl_data[duplicate_rows, ])
+```
+
+> There are no duplicate rows.
+
+## Blank rows
+
+## Cleaning variables
+
+```{r}
+sort(unique(ispark_bl_data$C1))
+```
+
+```{r}
+# Non-small holder farmer
+
+non_ssp <- ispark_bl_data |> 
+  filter(C1 == 54)
+```
+
+```{r}
+# farm size <= 20 acres
+ispark_bl_data <- ispark_bl_data |> 
+  filter(C1 <= 20)
+dim(ispark_bl_data)
+```
+
+```{r}
+sort(unique(ispark_bl_data$C1_1))
+```
+
+```{r}
+sort(unique(ispark_bl_data$C1_2))
+```
+
+```{r}
+sort(unique(ispark_bl_data$land_used))
+```
+
+```{r}
+# Convert land_used from string to numeric
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(land_used = round(as.numeric(land_used),2))
+sort(unique(ispark_bl_data$land_used))
+```
+
+# Farmers practicing irrigation
+
+```{r}
+sort(unique(ispark_bl_data$D1.Irrigation), na.last = TRUE)
+```
+
+```{r}
+# ispark_bl_data <- ispark_bl_data |> 
+#   mutate(D1.Irrigation = factor(D1.Irrigation, levels = c(0, 1), labels = c("No", "Yes")))
+#          
+# sort(unique(ispark_bl_data$D1.Irrigation))         
+```
+
+```{r}
+# Tabulate irrigation
+
+table(ispark_bl_data$D1.Irrigation)
+```
+
+```{r}
+sort(unique(ispark_bl_data$C1_3), na.last = TRUE)
+```
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(C1_3 = factor(C1_3, levels = c("No", "Yes"))) 
+
+sort(unique(ispark_bl_data$C1_3), na.last = TRUE)
+```
+
+```{r}
+table(ispark_bl_data$C1_3)
+```
+
+```{r}
+sort(unique(ispark_bl_data$C1_4), na.last = TRUE)
+```
+
+```{r}
+# Multi-select
+
+#sort(unique(ispark_bl_data$C2), na.last = TRUE)
+```
+
+```{r}
+# Obtain names of columns starting with "c2."
+
+colnames_c2 <- ispark_bl_data %>%
+  select(starts_with("C2.")) %>%
+  names()
+colnames_c2
+```
+
+```{r}
+# Create a vector of column names starting with C2.
+
+#colnames_c2 <- paste0("C2.", c(1:20, "_222", "_221", "_220", 21, 26, 28, 22, "sp1", "sp2", "sp3"))
+
+# Apply the class and sort(unique()) functions to each column
+
+results_c2 <- lapply(colnames_c2, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_c2 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_c2 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_c2 = col_class_c2, sorted_unique_c2 = sorted_uv_c2)
+})
+
+# Assign names to the results for clarity
+
+names(results_c2) <- colnames_c2
+
+# Print the results
+
+results_c2
+```
+
+Drop columns for which uniques values is zero (0) only \> `C2.Bambara nuts`, `C2.Brachiaria grass (Mulato II)`, C2.Grevillea, C2.Guavas, `C2.Passion fruits`, C2.Pineapples, C2.Sesbania, C2.Tea, `C2.Tree tomatoes (Tamarillo)`,
+
+# Not cleaned
+
+```{r}
+# c2 other
+
+sort(unique(ispark_bl_data$C2_1), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$C2_cassava_qtty), na.last = TRUE)
+```
+
+```{r}
+ispark_bl_data |> 
+  select(C2_cassava_qtty, C2_cassava_unit) |> 
+  filter(C2_cassava_qtty>75)
+```
+
+```{r}
+sort(unique(ispark_bl_data$C2_cassava_unit), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$cassava_unit_other), na.last = TRUE)
+```
+
+> Add "farmer cannot remember" to C2_cassava_qtty_is0, then delete cassava_unit_other column.
+
+```{r}
+sort(unique(ispark_bl_data$C2_cassava_qtty_is0), na.last = TRUE)
+```
+
+```{r}
+# This code give same result as case_when() code below; the latter is safer, so comment this one
+
+# ispark_bl_data <- ispark_bl_data %>%
+#   mutate(
+#     C2_cassava_qtty_is0 = if_else(
+#       !is.na(cassava_unit_other) & cassava_unit_other == "farmer cannot remember",
+#       "farmer cannot remember",
+#       C2_cassava_qtty_is0
+#     )
+#   )
+# sort(unique(ispark_bl_data$C2_cassava_qtty_is0), na.last = TRUE)
+```
+
+# Not cleaned
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(
+    C2_cassava_qtty_is0 = if_else(
+      is.na(C2_cassava_qtty_is0) | C2_cassava_qtty_is0 == "",
+      cassava_unit_other,
+      C2_cassava_qtty_is0
+    )
+  )
+
+sort(unique(ispark_bl_data$C2_cassava_qtty_is0), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$cowpeas_qtty), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$cowpeas_unit), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$cowpeas_unit_other), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$cowpeas_qtty_is0), na.last = TRUE)
+```
+
+> Transfer cowpeas_unit_other values to cowpeas_qtty_is0 column then delete cowpeas_unit_other
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(
+    cowpeas_qtty_is0 = if_else(
+      is.na(cowpeas_qtty_is0) | cowpeas_qtty_is0 == "",
+      cowpeas_unit_other,
+      cowpeas_qtty_is0
+    )
+  )
+
+sort(unique(ispark_bl_data$cowpeas_qtty_is0), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$sorghum_qtty), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$sorghum_unit), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$sorghum_unit_other), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$sorghum_qtty_is0), na.last = TRUE)
+```
+
+```{r}
+ispark_bl_data %>%
+  select(id, sorghum_unit_other, sorghum_qtty_is0) %>%
+  filter(
+    !is.na(sorghum_unit_other) & sorghum_unit_other != "" &
+    !is.na(sorghum_qtty_is0) & sorghum_qtty_is0 != ""
+  )
+
+```
+
+> Transfer sorghum_unit_other values to sorghum_qtty_is0 column then delete sorghum_unit_other
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(
+    sorghum_qtty_is0 = if_else(
+      is.na(sorghum_qtty_is0) | sorghum_qtty_is0 == "",
+      sorghum_unit_other,
+      sorghum_qtty_is0
+    )
+  )
+
+sort(unique(ispark_bl_data$sorghum_qtty_is0), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$maize_qtty), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$maize_unit), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$maize_unit_other), na.last = TRUE)
+```
+
+> Drop maize_unit_other; is blank.
+
+```{r}
+sort(unique(ispark_bl_data$maize_qtty_is0), na.last = TRUE)
+```
+
+> Drop maize_qtty_is0; is blank.
+
+```{r}
+sort(unique(ispark_bl_data$beans_qtty), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$beans_unit), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$beans_unit_other), na.last = TRUE)
+```
+
+```{r}
+ispark_bl_data |> 
+  select(beans_qtty, beans_qtty_is0, beans_unit , beans_unit_other) |> 
+  filter(beans_unit_other == "0 kgs")
+```
+
+```{r}
+table(ispark_bl_data$beans_qtty)
+```
+
+> Replace beans_qtty = 0 and beans_unit = "Kilograms" where beans_unit_other == "0 kgs".
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(
+    beans_qtty = if_else(
+      beans_qtty == 1 & beans_unit_other == "0 kgs",
+      0,
+      beans_qtty
+    ),
+     beans_unit = if_else(
+      beans_qtty == 0 & beans_unit == "Other (specify)" & beans_unit_other == "0 kgs",
+      "Kilograms",
+      beans_unit
+    )
+  )
+
+sort(unique(ispark_bl_data$beans_qtty), na.last = TRUE)
+
+#sort(unique(ispark_bl_data$beans_unit), na.last = TRUE)
+```
+
+# \*\*\*
+
+## Check after replacement
+
+```{r}
+ispark_bl_data |> 
+  select(beans_qtty, beans_qtty_is0, beans_unit , beans_unit_other) |> 
+  filter(beans_unit_other == "0 kgs")
+```
+
+# \*\*\*
+
+```{r}
+sort(unique(ispark_bl_data$beans_qtty_is0), na.last = TRUE)
+```
+
+> Transfer beans_unit_other values to beans_qtty_is0 column then delete beans_unit_other
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(
+    beans_qtty_is0 = if_else(
+      is.na(beans_qtty_is0) | beans_qtty_is0 == "",
+      beans_unit_other,
+      beans_qtty_is0
+    )
+  )
+
+sort(unique(ispark_bl_data$beans_qtty_is0), na.last = TRUE)
+```
+
+```{r}
+# Multi-selelct
+
+sort(unique(ispark_bl_data$harvest), na.last = TRUE)
+```
+
+```{r}
+# Obtain names of columns starting with "c2."
+
+colnames_harvest <- ispark_bl_data %>%
+  select(starts_with("harvest.")) %>%
+  names()
+colnames_harvest
+```
+
+```{r}
+# Create a vector of column names starting with harvest.
+
+# Apply the class and sort(unique()) functions to each column
+
+results_harvest <- lapply(colnames_harvest, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_harvest <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_harvest <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_harvest = col_class_harvest, sorted_unique_harvest = sorted_uv_harvest)
+})
+
+# Assign names to the results for clarity
+
+names(results_harvest) <- colnames_harvest
+
+# Print the results
+
+results_harvest
+```
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$harvest_other), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$C4), na.last = TRUE)
+```
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(C4 = factor(C4, levels = c(0, 1), labels = c("No", "Yes")))
+         
+sort(unique(ispark_bl_data$C4))         
+```
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_data$C5), na.last = TRUE)
+```
+
+```{r}
+# Obtain names of columns starting with "c2."
+
+colnames_c5 <- ispark_bl_data %>%
+  select(starts_with("C5.")) %>%
+  names()
+colnames_c5
+```
+
+```{r}
+# Create a vector of column names starting with C5.
+
+# Apply the class and sort(unique()) functions to each column
+
+results_c5 <- lapply(colnames_c5, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_c5 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_c5 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_c5 = col_class_c5, sorted_unique_c5 = sorted_uv_c5)
+})
+
+# Assign names to the results for clarity
+
+names(results_c5) <- colnames_c5
+
+# Print the results
+
+results_c5
+```
+
+> Drop C5.Camel, C5.Donkeys, `C5.Horses/mules`; they are blank.
+
+```{r}
+sort(unique(ispark_bl_data$C5_1), na.last = TRUE)
+```
+
+> Replace all "kienyeji cows" with "Indegenous cows".
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    C5_1 = case_when(
+      C5_1 %in% c("Kienyaji cows", "kienyeji cow",  "Kienyeji cow",  "kienyeji cows", "Kienyeji cows") ~ "Indigenous cows",
+      C5_1 %in% c("Kienyeji", "Rats") ~ NA_character_,
+      
+      TRUE ~ C5_1
+    )
+  )
+         
+sort(unique(ispark_bl_data$C5_1), na.last = TRUE)     
+
+class(ispark_bl_data$C5_1)
+```
+
+> The column C5_1 has only one unique value "Indigenous cows" and NAs. Mutate "C5.Indigenous_cows" with values "0" and "1".Next, place the column immediately after `C5.Trained oxen for ploughing`. Next, drop the columnns `C5.Other (specify)` and C5_1 dim(ispark_bl_data) is 400 466 - befor implementing this.
+
+```{r}
+dim(ispark_bl_data)
+```
+
+```{r}
+# Create a binary column where 1 = "Indigenous cows", 0 = all else (including NA)
+
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(
+    C5.Indigenous_cows = if_else(
+      replace_na(C5_1 == "Indigenous cows", FALSE),
+      1, 0
+    )
+  )
+
+# Reorder columns to place the new column after "C5.Trained oxen for ploughing"
+# Get column names
+col_names <- colnames(ispark_bl_data)
+
+# Find the position of "C5.Trained oxen for ploughing"
+pos_insert_after <- which(col_names == "C5.Trained oxen for ploughing")
+
+# Move "C5.Indigenous_cows" to right position
+col_names <- append(
+  col_names[col_names != "C5.Indigenous_cows"],
+  "C5.Indigenous_cows",
+  after = pos_insert_after
+)
+
+# Reorder the dataframe columns
+ispark_bl_data <- ispark_bl_data[, col_names]
+
+```
+
+```{r}
+sort(unique(ispark_bl_data$repeat_livestock_count), na.last = TRUE)
+```
+
+> repeat_livestock_count is the number of times the repeat group will repeat questions. Drop this column; it is not necessary for any analysis.
+
+```{r}
+sort(unique(ispark_bl_data$C6_1), na.last = TRUE)
+```
+
+> Convert "Not Applicable" to NA_character, then convert C6_1 to factor.
+
+```{r}
+c6_levels <- c("Below 10,000 KES", "10,001 - 50,000 KES", "50,001 - 100,000 KES", "100,001 - 150,000 KES", "150,001 - 200,000 KES", "Above 200,000 KES")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    C6_1 = case_when(
+      C6_1 == "Not Applicable" ~ NA_character_,
+      TRUE ~ C6_1
+    ),
+    C6_1 = factor(C6_1, levels = c("Below 10,000 KES", "10,001 - 50,000 KES", "50,001 - 100,000 KES", "100,001 - 150,000 KES", "150,001 - 200,000 KES", "Above 200,000 KES"), ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_data$C6_1), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$C6_2), na.last = TRUE)
+```
+
+```{r}
+table(ispark_bl_data$C6_2, useNA = "ifany")
+```
+
+> Convert "Not Applicable" to NA_character, then convert C6_2 to factor.
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    C6_2 = case_when(
+      C6_2 == "Not Applicable" ~ NA_character_,
+      TRUE ~ C6_2
+    ),
+    C6_2 = factor(C6_2, levels = c("Below 10,000 KES", "10,001 - 50,000 KES", "50,001 - 100,000 KES", "100,001 - 150,000 KES", "150,001 - 200,000 KES"), ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_data$C6_2), na.last = TRUE)     
+
+class(ispark_bl_data$C6_2)
+```
+
+```{r}
+table(ispark_bl_data$C6_2, useNA = "ifany")
+```
+
+```{r}
+sort(unique(ispark_bl_data$C6_3), na.last = TRUE)
+```
+
+> Convert "Not Applicable" to NA_character, then convert C6_3 to factor.
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    C6_3 = case_when(
+      C6_3 == "Not Applicable" ~ NA_character_,
+      TRUE ~ C6_3
+    ),
+    C6_3 = factor(C6_3, levels = c6_levels, ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_data$C6_3), na.last = TRUE)       
+```
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_data$D1), na.last = TRUE)   
+```
+
+```{r}
+# Obtain names of columns starting with "d1."
+
+colnames_d1 <- ispark_bl_data %>%
+  select(starts_with("D1.")) %>%
+  names()
+colnames_d1
+```
+
+```{r}
+# Create a vector of column names starting with D1.
+# Apply the class and sort(unique()) functions to each column
+
+results_d1 <- lapply(colnames_d1, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_d1 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_d1 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_d1 = col_class_d1, sorted_unique_d1 = sorted_uv_d1)
+})
+
+# Assign names to the results for clarity
+
+names(results_d1) <- colnames_d1
+
+# Print the results
+
+results_d1
+```
+
+> Drop `D1.Drainage management`, `D1.Crop and Livestock Insurance`, `D1.Cross-breed of high yielding livestock breeds`, D1.Fallowing, `D1.Zai pits or planting basins`, `D1.Mobile-based market price alerts`; they are blank columns.
+
+> D1.Irrigation had been earlier converted to factor for easy tabulation.
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$D1_a), na.last = TRUE)   
+```
+
+```{r}
+ispark_bl_data |> 
+  select(D1, D1_a) |> 
+  filter(!is.na(D1_a))
+```
+
+```{r}
+ispark_bl_data |> 
+  select(D1, D1_a) |> 
+  filter(D1 == "Other (specify)")
+```
+
+> For D1 == Other (specify), replace with NA_character
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    D1 = case_when(
+      D1 == "Other (specify)" ~ NA_character_,
+      TRUE ~ D1
+    ))
+#sort(unique(ispark_bl_data$D1), na.last = TRUE) 
+```
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_data$D2_1), na.last = TRUE)
+```
+
+```{r}
+# Obtain names of columns starting with "D2_1."
+
+colnames_D2_1 <- ispark_bl_data %>%
+  select(starts_with("D2_1.")) %>%
+  names()
+colnames_D2_1
+```
+
+```{r}
+# Create a vector of column names starting with D2_1.
+# Apply the class and sort(unique()) functions to each column
+
+results_D2_1 <- lapply(colnames_D2_1, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_D2_1 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_D2_1 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_D2_1 = col_class_D2_1, sorted_unique_D2_1 = sorted_uv_D2_1)
+})
+
+# Assign names to the results for clarity
+
+names(results_D2_1) <- colnames_D2_1
+
+# Print the results
+
+results_D2_1
+```
+
+> Drop `D2_1.Fish and bone meal`; column is blank.
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$D2_1_other), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$repeat_org_fert_count), na.last = TRUE)
+```
+
+> repeat_org_fert_count is the number of times the repeat group will repeat questions. Drop this column; it is not necessary for any analysis.
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_data$transport), na.last = TRUE)
+```
+
+```{r}
+# Obtain names of columns starting with "transport."
+
+colnames_transport <- ispark_bl_data %>%
+  select(starts_with("transport.")) %>%
+  names()
+colnames_transport
+```
+
+```{r}
+# Create a vector of column names starting with transport.
+# Apply the class and sort(unique()) functions to each column
+
+results_transport <- lapply(colnames_transport, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_transport <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_transport <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_transport = col_class_transport, sorted_unique_transport = sorted_uv_transport)
+})
+
+# Assign names to the results for clarity
+
+names(results_transport) <- colnames_transport
+
+# Print the results
+
+results_transport
+```
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$transport_other), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$D3_aa), na.last = TRUE)
+```
+
+```{r}
+table(ispark_bl_data$D3_aa, useNA = "ifany")
+```
+
+> Convert D3_aa to factor
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(D3_aa = factor(D3_aa, levels = c("No", "Yes")))
+         
+sort(unique(ispark_bl_data$D3_aa))         
+```
+
+```{r}
+table(ispark_bl_data$D3_aa, useNA = "ifany")
+```
+
+```{r}
+sort(unique(ispark_bl_data$D3_bb), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$D3_cc), na.last = TRUE)
+```
+
+> Convert D3_cc to factor
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(D3_cc = factor(D3_cc, levels = c("No", "Yes")))
+         
+sort(unique(ispark_bl_data$D3_cc), na.last = TRUE)         
+```
+
+```{r}
+#Multi-select
+
+sort(unique(ispark_bl_data$D3_3), na.last = TRUE)  
+```
+
+```{r}
+# Obtain names of columns starting with "D3_3."
+
+colnames_D3_3 <- ispark_bl_data %>%
+  select(starts_with("D3_3.")) %>%
+  names()
+colnames_D3_3
+```
+
+```{r}
+# Create a vector of column names starting with D3_3.
+# Apply the class and sort(unique()) functions to each column
+
+results_D3_3 <- lapply(colnames_D3_3, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_D3_3 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_D3_3 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_D3_3 = col_class_D3_3, sorted_unique_D3_3 = sorted_uv_D3_3)
+})
+
+# Assign names to the results for clarity
+
+names(results_D3_3) <- colnames_D3_3
+
+# Print the results
+
+results_D3_3
+```
+
+> Drop D3_3.TSP
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$D3_3other), na.last = TRUE)  
+```
+
+```{r}
+sort(unique(ispark_bl_data$repeat_inorg_fert_count), na.last = TRUE)  
+```
+
+> repeat_inorg_fert_count is the number of times the repeat group will repeat questions. Drop this column; it is not necessary for any analysis.
+
+```{r}
+# Multi-select
+
+#sort(unique(ispark_bl_data$D4_crop_irrigated), na.last = TRUE)  
+
+```
+
+```{r}
+# Obtain names of columns starting with "D4_crop_irrigated."
+
+colnames_D4_crop_irrigated <- ispark_bl_data %>%
+  select(starts_with("D4_crop_irrigated.")) %>%
+  names()
+colnames_D4_crop_irrigated
+```
+
+```{r}
+# Create a vector of column names starting with D4_crop_irrigated.
+# Apply the class and sort(unique()) functions to each column
+
+results_D4_crop_irrigated <- lapply(colnames_D4_crop_irrigated, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_D4_crop_irrigated <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_D4_crop_irrigated <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_D4_crop_irrigated = col_class_D4_crop_irrigated, sorted_unique_D4_crop_irrigated = sorted_uv_D4_crop_irrigated)
+})
+
+# Assign names to the results for clarity
+
+names(results_D4_crop_irrigated) <- colnames_D4_crop_irrigated
+
+# Print the results
+
+results_D4_crop_irrigated
+```
+
+> Drop blank columns; D4_crop_irrigated.Avocadoes, `D4_crop_irrigated.Bambara nuts`, `D4_crop_irrigated.Brachiaria grass (Mulato II)`, `D4_crop_irrigated.Citrus (e.g. Lemons and oranges)`, D4_crop_irrigated.Coffee, `D4_crop_irrigated.Green grams (Mung beans)`, D4_crop_irrigated.Grevillea, D4_crop_irrigated.Guavas, `D4_crop_irrigated.Irish potatoes`, D4_crop_irrigated.Lablab, D4_crop_irrigated.Mangoes, `D4_crop_irrigated.Napier Grass`, `D4_crop_irrigated.Papaya (Pawpaw)`, `D4_crop_irrigated.Passion fruits`, `D4_crop_irrigated.Pigeon peas`, D4_crop_irrigated.Pineapples, D4_crop_irrigated.Sesame, D4_crop_irrigated.Sesbania, D4_crop_irrigated.Sorghum, D4_crop_irrigated.Sugarcane, D4_crop_irrigated.Sunflower, D4_crop_irrigated.Tea, `D4_crop_irrigated.Tree tomatoes (Tamarillo)`, D4_crop_irrigated.Yams
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$D4_crop_irrigated_other), na.last = TRUE)  
+```
+
+```{r}
+sort(unique(ispark_bl_data$repeat_crop_count), na.last = TRUE)  
+```
+
+> repeat_crop_count is the number of times the repeat group will repeat questions. Drop this column; it is not necessary for any analysis.
+
+```{r}
+# Multi-select
+
+#sort(unique(ispark_bl_data$D4_6), na.last = TRUE)  
+```
+
+```{r}
+# Obtain names of columns starting with "D4_6."
+
+colnames_D4_6 <- ispark_bl_data %>%
+  select(starts_with("D4_6.")) %>%
+  names()
+colnames_D4_6
+```
+
+```{r}
+# Create a vector of column names starting with D4_6.
+# Apply the class and sort(unique()) functions to each column
+
+results_D4_6 <- lapply(colnames_D4_6, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_D4_6 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_D4_6 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_D4_6 = col_class_D4_6, sorted_unique_D4_6 = sorted_uv_D4_6)
+})
+
+# Assign names to the results for clarity
+
+names(results_D4_6) <- colnames_D4_6
+
+# Print the results
+
+results_D4_6
+```
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$D4_6_other), na.last = TRUE)  
+```
+
+```{r}
+sort(unique(ispark_bl_data$D5_1), na.last = TRUE)  
+```
+
+> Convert D5_1 to factor
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(D5_1 = factor(D5_1))
+
+sort(unique(ispark_bl_data$D5_1), na.last = TRUE)  
+```
+
+```{r}
+sort(unique(ispark_bl_data$D5_1other), na.last = TRUE)  
+```
+
+> D5_1other is blank; drop it.
+
+```{r}
+sort(unique(ispark_bl_data$calc10), na.last = TRUE)  
+```
+
+> calc10 is not important for analysis; drop it
+
+```{r}
+sort(unique(ispark_bl_data$D5_2), na.last = TRUE)  
+```
+
+> Convert D5_2 to factor
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(D5_2 = factor(D5_2))
+
+sort(unique(ispark_bl_data$D5_2), na.last = TRUE)  
+```
+
+```{r}
+sort(unique(ispark_bl_data$D5_2other), na.last = TRUE)  
+```
+
+> D5_2other is balnk; drop it.
+
+```{r}
+sort(unique(ispark_bl_data$D5_3), na.last = TRUE)  
+```
+
+```{r}
+sort(unique(ispark_bl_data$D5_3other), na.last = TRUE)  
+```
+
+> Replace D5_3other responses with "To maximize the use of available land". Replace D5_3 with D5_3other then delete D5_3other. Next convert D5_3 to factor.
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(
+    D5_3other = case_when(
+      D5_3other %in% c("maximize on small size of land", "maximize on the land portion", "maximize small size of land", "to maximize on the size of land") ~ "To maximize the use of available land",
+      
+      TRUE ~ D5_3other
+    ),
+
+    D5_3 = str_replace_all(D5_3, "Other \\(specify\\)",
+                                               replacement = D5_3other),
+    D5_3 = factor(D5_3)
+    
+  )
+
+sort(unique(ispark_bl_data$D5_3), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_data$calc), na.last = TRUE) 
+```
+
+> calc is not needed for analysis; drop it.
+
+```{r}
+sort(unique(ispark_bl_data$intercrop_info_received), na.last = TRUE) 
+```
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(intercrop_info_received = factor(intercrop_info_received, levels = c("No", "Yes")))
+         
+sort(unique(ispark_bl_data$intercrop_info_received), na.last = TRUE)   
+```
+
+```{r}
+sort(unique(ispark_bl_data$rank_ishamba), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_data$rank_otherorg), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_data$rank_neighbor), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_data$rank_previous), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_data$D5_6), na.last = TRUE) 
+```
+
+```{r}
+table(ispark_bl_data$D5_6)
+```
+
+> Convert D5_6 to factor.
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(D5_6 = factor(D5_6))
+         
+sort(unique(ispark_bl_data$D5_6), na.last = TRUE)         
+```
+
+```{r}
+sort(unique(ispark_bl_data$D5_7), na.last = TRUE) 
+```
+
+```{r}
+# Obtain names of columns starting with "D5_7."
+
+colnames_D5_7 <- ispark_bl_data %>%
+  select(starts_with("D5_7.")) %>%
+  names()
+colnames_D5_7
+```
+
+```{r}
+# Create a vector of column names starting with D5_7.
+# Apply the class and sort(unique()) functions to each column
+
+results_D5_7 <- lapply(colnames_D5_7, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_D5_7 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_D5_7 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_D5_7 = col_class_D5_7, sorted_unique_D5_7 = sorted_uv_D5_7)
+})
+
+# Assign names to the results for clarity
+
+names(results_D5_7) <- colnames_D5_7
+
+# Print the results
+
+results_D5_7
+```
+
+> All columns except one are blank, a programming problem led to this.
+
+```{r}
+sort(unique(ispark_bl_data$D5_7other), na.last = TRUE)  
+```
+
+> This column is blank, possibly due to programming problem in D5_7.
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_data$ppt), na.last = TRUE)  
+```
+
+```{r}
+# Obtain names of columns starting with "ppt."
+
+colnames_ppt <- ispark_bl_data %>%
+  select(starts_with("ppt.")) %>%
+  names()
+colnames_ppt
+```
+
+```{r}
+# Create a vector of column names starting with ppt.
+# Apply the class and sort(unique()) functions to each column
+
+results_ppt <- lapply(colnames_ppt, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_ppt <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_ppt <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_ppt = col_class_ppt, sorted_unique_ppt = sorted_uv_ppt)
+})
+
+# Assign names to the results for clarity
+
+names(results_ppt) <- colnames_ppt
+
+# Print the results
+
+results_ppt
+```
+
+> These columns are blank; drop them. `ppt.Arrowroots (Nduma)`, ppt.Avocadoes, `ppt.Bambara nuts`, ppt.Bananas, ppt.Cabbages, ppt.Cassava, `ppt.Chili/pepper`, `ppt.Citrus (e.g. Lemons and oranges)`, ppt.Coffee, `ppt.Cowpeas (kunde)`, ppt.Grevillea, ppt.Groundnuts, ppt.Guavas, `ppt.Indigenous vegetables`, `ppt.Irish potatoes`, `ppt.Kales (Sukuma wiki)`, `ppt.Leafy cowpea`, ppt.Mangoes, ppt.Millet, `ppt.Napier Grass`, ppt.Onions, `ppt.Papaya (Pawpaw)`, `ppt.Passion fruits`, `ppt.Pigeon peas`, ppt.Pineapples, ppt.Rice, ppt.Sesame, ppt.Sesbania,ppt.Sorghum, ppt.Spinach, `ppt.Sudan grass`, ppt.Sugarcane, ppt.Sunflower, `ppt.Sweet potatoes`, ppt.Tea, ppt.Tomatoes, `ppt.Tree tomatoes (tamarillo)`, ppt.Watermelon, ppt.Wheat, ppt.Yams, `ppt.Other (specify)`
+
+```{r}
+sort(unique(ispark_bl_data$ppt_other), na.last = TRUE) 
+```
+
+> ppt_other is blank; drop it.
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_data$seeds), na.last = TRUE) 
+```
+
+```{r}
+# Obtain names of columns starting with "seeds."
+
+colnames_seeds <- ispark_bl_data %>%
+  select(starts_with("seeds.")) %>%
+  names()
+colnames_seeds
+```
+
+```{r}
+# Create a vector of column names starting with seeds.
+# Apply the class and sort(unique()) functions to each column
+
+results_seeds <- lapply(colnames_seeds, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_seeds <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_seeds <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_seeds = col_class_seeds, sorted_unique_seeds = sorted_uv_seeds)
+})
+
+# Assign names to the results for clarity
+
+names(results_seeds) <- colnames_seeds
+
+# Print the results
+
+results_seeds
+```
+
+> These columns are blank; drop them. `seeds.Stress tolerant`, `seeds.Market demand / Price advantage`, `seeds.Other (please specify)`
+
+```{r}
+sort(unique(ispark_bl_data$seeds_other), na.last = TRUE) 
+```
+
+> seeds_other is blank, drop it.
+
+```{r}
+sort(unique(ispark_bl_data$E1), na.last = TRUE) 
+```
+
+```{r}
+table(ispark_bl_data$E1)
+```
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(E1 = factor(E1)) 
+
+sort(unique(ispark_bl_data$E1), na.last = TRUE)
+```
+
+```{r}
+table(ispark_bl_data$E1)
+```
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_data$E2), na.last = TRUE) 
+```
+
+```{r}
+# Obtain names of columns starting with "E2."
+
+colnames_E2 <- ispark_bl_data %>%
+  select(starts_with("E2.")) %>%
+  names()
+colnames_E2
+```
+
+```{r}
+# Create a vector of column names starting with E2.
+# Apply the class and sort(unique()) functions to each column
+
+results_E2 <- lapply(colnames_E2, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_E2 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_E2 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_E2 = col_class_E2, sorted_unique_E2 = sorted_uv_E2)
+})
+
+# Assign names to the results for clarity
+
+names(results_E2) <- colnames_E2
+
+# Print the results
+
+results_E2
+```
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$E2_1), na.last = TRUE) 
+```
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_data$advisory_channels), na.last = TRUE) 
+```
+
+```{r}
+# Obtain names of columns starting with "advisory_channels."
+
+colnames_advisory_channels <- ispark_bl_data %>%
+  select(starts_with("advisory_channels.")) %>%
+  names()
+colnames_advisory_channels
+```
+
+```{r}
+# Create a vector of column names starting with advisory_channels.
+# Apply the class and sort(unique()) functions to each column
+
+results_advisory_channels <- lapply(colnames_advisory_channels, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_advisory_channels <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_advisory_channels <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_advisory_channels = col_class_advisory_channels, sorted_unique_advisory_channels = sorted_uv_advisory_channels)
+})
+
+# Assign names to the results for clarity
+
+names(results_advisory_channels) <- colnames_advisory_channels
+
+# Print the results
+
+results_advisory_channels
+```
+
+> `advisory_channels.Print media (e.g. newspapers)` is blank; drop it.
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$advisory_channels_other), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_data$E3_1), na.last = TRUE) 
+```
+
+```{r}
+table(ispark_bl_data$E3_1)
+```
+
+> Convert E3_1 to ordinal. advisory_freq:\
+> Rarely Monthly Weekly Daily
+
+```{r}
+E3_1_levels <- c("Rarely",	"Monthly",	"Weekly",	"Daily")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E3_1 = factor(E3_1, levels = E3_1_levels, ordered = TRUE))
+         
+sort(unique(ispark_bl_data$E3_1), na.last = TRUE)       
+```
+
+```{r}
+table(ispark_bl_data$E3_1)
+```
+
+```{r}
+table(ispark_bl_data$E3_2)
+```
+
+```{r}
+E3_1_levels <- c("Rarely",	"Monthly",	"Weekly",	"Daily")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E3_2 = factor(E3_2, levels = E3_1_levels, ordered = TRUE))
+         
+sort(unique(ispark_bl_data$E3_2), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$E3_4), na.last = TRUE) 
+```
+
+```{r}
+table(ispark_bl_data$E3_4, useNA = "ifany")
+```
+
+```{r}
+E3_1_levels <- c("Rarely",	"Monthly",	"Weekly",	"Daily")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E3_4 = factor(E3_4, levels = E3_1_levels, ordered = TRUE))
+         
+sort(unique(ispark_bl_data$E3_4), na.last = TRUE)       
+```
+
+```{r}
+table(ispark_bl_data$E3_4, useNA = "ifany")
+```
+
+```{r}
+sort(unique(ispark_bl_data$E3_5), na.last = TRUE)     
+```
+
+```{r}
+E3_1_levels <- c("Rarely",	"Monthly",	"Weekly",	"Daily")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E3_5 = factor(E3_5, levels = E3_1_levels, ordered = TRUE))
+         
+sort(unique(ispark_bl_data$E3_5), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$E3_6), na.last = TRUE)     
+```
+
+> No daily frequency
+
+```{r}
+table((ispark_bl_data$E3_6), useNA = "ifany")
+```
+
+```{r}
+E3_1_levels <- c("Rarely",	"Monthly",	"Weekly",	"Daily")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E3_6 = factor(E3_6, levels = E3_1_levels, ordered = TRUE) # c("Rarely",	"Monthly",	"Weekly")
+   )
+         
+sort(unique(ispark_bl_data$E3_6), na.last = TRUE)       
+```
+
+```{r}
+table((ispark_bl_data$E3_6), useNA = "ifany")
+```
+
+```{r}
+sort(unique(ispark_bl_data$E3_7), na.last = TRUE)     
+```
+
+> E3_7 is blnk, drop it.
+
+```{r}
+sort(unique(ispark_bl_data$E3_97), na.last = TRUE)     
+```
+
+```{r}
+E3_1_levels <- c("Rarely",	"Monthly",	"Weekly",	"Daily")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E3_97 = factor(E3_97, levels = c("Rarely",	"Monthly",	"Weekly"), ordered = TRUE)
+   )
+         
+sort(unique(ispark_bl_data$E3_97), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$repeat_advisory_channels_count), na.last = TRUE)     
+```
+
+> repeat_advisory_channels_count is the number of times the repeat group will repeat questions. Drop this column; it is not necessary for any analysis.
+
+```{r}
+sort(unique(ispark_bl_data$E5_1), na.last = TRUE)   
+
+```
+
+> Not reverse-coded
+
+1 Very useful 2 Useful 3 Not very useful 4 Not useful at all
+
+```{r}
+E5_1_levels <- c("Very useful",	"Useful",	"Not very useful",	"Not useful at all")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E5_1 = factor(E5_1, levels = E5_1_levels, ordered = TRUE)
+   )
+         
+sort(unique(ispark_bl_data$E5_1), na.last = TRUE)       
+```
+
+```{r}
+table(ispark_bl_data$E5_1)
+```
+
+```{r}
+sort(unique(ispark_bl_data$calc1), na.last = TRUE)     
+```
+
+> calc1 is not useful for analysis; drop it.
+
+```{r}
+sort(unique(ispark_bl_data$E5_2), na.last = TRUE)     
+```
+
+> Not reverse-coded
+
+```{r}
+E5_1_levels <- c("Very useful",	"Useful",	"Not very useful",	"Not useful at all")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E5_2 = factor(E5_2, levels = E5_1_levels, ordered = TRUE)
+   )
+         
+sort(unique(ispark_bl_data$E5_2), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$E5_4), na.last = TRUE)     
+```
+
+> Not reverse-coded
+
+```{r}
+E5_1_levels <- c("Very useful",	"Useful",	"Not very useful",	"Not useful at all")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E5_4 = factor(E5_4, levels = E5_1_levels, ordered = TRUE)
+   )
+         
+sort(unique(ispark_bl_data$E5_4), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$E5_5), na.last = TRUE)     
+```
+
+```{r}
+E5_1_levels <- c("Very useful",	"Useful",	"Not very useful",	"Not useful at all")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E5_5 = factor(E5_5, levels = E5_1_levels, ordered = TRUE)
+   )
+         
+sort(unique(ispark_bl_data$E5_5), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$E5_6), na.last = TRUE)     
+```
+
+```{r}
+E5_1_levels <- c("Very useful",	"Useful",	"Not very useful",	"Not useful at all")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E5_6 = factor(E5_6, levels = E5_1_levels, ordered = TRUE)
+   )
+         
+sort(unique(ispark_bl_data$E5_6), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$E5_7), na.last = TRUE)     
+```
+
+> E5_7 is blank; drop it.
+
+```{r}
+sort(unique(ispark_bl_data$E5_8), na.last = TRUE)     
+```
+
+```{r}
+E5_1_levels <- c("Very useful",	"Useful",	"Not very useful",	"Not useful at all")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+   E5_8 = factor(E5_8, levels = E5_1_levels, ordered = TRUE)
+   )
+         
+sort(unique(ispark_bl_data$E5_8), na.last = TRUE)       
+```
+
+> calc1 calc2 calc4 calc5 calc6 calc7 calc8 These columns are not needed for analysis; drop them.
+
+```{r}
+# Obtain names of columns starting with "E2."
+
+colnames_E6 <- ispark_bl_data %>%
+  select(starts_with("E6_")) %>%
+  names()
+colnames_E6
+```
+
+```{r}
+# Create a vector of column names starting with E6.
+# Apply the class and sort(unique()) functions to each column
+
+results_E6 <- lapply(colnames_E6, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_E6 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_E6 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_E6 = col_class_E6, sorted_unique_E6 = sorted_uv_E6)
+})
+
+# Assign names to the results for clarity
+
+names(results_E6) <- colnames_E6
+
+# Print the results
+
+results_E6
+```
+
+> E6_7 is blank; drop it.
+
+# Not cleaned - "E6_1" "E6_2" "E6_4" "E6_5" "E6_6" "E6_8"
+
+```{r}
+sort(unique(ispark_bl_data$E7), na.last = TRUE)     
+```
+
+```{r}
+table(ispark_bl_data$E7, useNA = "ifany")
+```
+
+> Convert "Not sure" to NA_character then convert E7 to factor.
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    E7 = case_when(
+      E7 == "Not sure" ~ NA_character_,
+      TRUE ~ E7
+    ),
+    E7 = factor(E7, levels = c("No", "Yes"))
+  )
+         
+sort(unique(ispark_bl_data$E7), na.last = TRUE)       
+```
+
+```{r}
+table(ispark_bl_data$E7, useNA = "ifany")
+```
+
+```{r}
+sort(unique(ispark_bl_data$E71), na.last = TRUE)     
+```
+
+```{r}
+E71_levels <- c("Not at all",	"Slightly influenced",	"Moderately influenced",	"Strongly influenced")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    E71 = factor(E71, levels = E71_levels, ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_data$E71), na.last = TRUE)     
+```
+
+```{r}
+sort(unique(ispark_bl_data$E72), na.last = TRUE)     
+```
+
+```{r}
+E71_levels <- c("Not at all",	"Slightly influenced",	"Moderately influenced",	"Strongly influenced")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    E72 = factor(E72, levels = E71_levels, ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_data$E72), na.last = TRUE)     
+```
+
+```{r}
+sort(unique(ispark_bl_data$E73), na.last = TRUE)     
+```
+
+```{r}
+E71_levels <- c("Not at all",	"Slightly influenced",	"Moderately influenced",	"Strongly influenced")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    E73 = factor(E73, levels = E71_levels, ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_data$E73), na.last = TRUE)     
+```
+
+```{r}
+sort(unique(ispark_bl_data$advisory_decision_period), na.last = TRUE)     
+```
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    advisory_decision_period = factor(advisory_decision_period)
+  )
+         
+sort(unique(ispark_bl_data$advisory_decision_period), na.last = TRUE)     
+```
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_data$service_needs_2024), na.last = TRUE)     
+```
+
+```{r}
+# Obtain names of columns starting with "service_needs_2024."
+
+colnames_service_needs_2024 <- ispark_bl_data %>%
+  select(starts_with("service_needs_2024.")) %>%
+  names()
+colnames_service_needs_2024
+```
+
+```{r}
+# Create a vector of column names starting with service_needs_2024.
+# Apply the class and sort(unique()) functions to each column
+
+results_service_needs_2024 <- lapply(colnames_service_needs_2024, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_service_needs_2024 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_service_needs_2024 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_service_needs_2024 = col_class_service_needs_2024, sorted_unique_service_needs_2024 = sorted_uv_service_needs_2024)
+})
+
+# Assign names to the results for clarity
+
+names(results_service_needs_2024) <- colnames_service_needs_2024
+
+# Print the results
+
+results_service_needs_2024
+```
+
+```{r}
+sort(unique(ispark_bl_data$E8), na.last = TRUE)   
+```
+
+```{r}
+table(ispark_bl_data$E8, useNA = "ifany")
+```
+
+> Convert "Not sure" to NA_character then convert E7 to factor.
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    E8 = case_when(
+      E8 == "Not sure" ~ NA_character_,
+      TRUE ~ E8
+    ),
+    E8 = factor(E8, levels = c("No", "Yes"))
+  )
+         
+sort(unique(ispark_bl_data$E8), na.last = TRUE)       
+```
+
+```{r}
+table(ispark_bl_data$E8, useNA = "ifany")
+```
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$E8a), na.last = TRUE) 
+```
+
+```{r}
+# Multi-select
+
+sort(unique(ispark_bl_data$E9), na.last = TRUE) 
+```
+
+```{r}
+# Obtain names of columns starting with "E9."
+
+colnames_E9 <- ispark_bl_data %>%
+  select(starts_with("E9.")) %>%
+  names()
+colnames_E9
+```
+
+```{r}
+# Create a vector of column names starting with E9.
+# Apply the class and sort(unique()) functions to each column
+
+results_E9 <- lapply(colnames_E9, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_E9 <- class(ispark_bl_data[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_E9 <- sort(unique(ispark_bl_data[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_E9 = col_class_E9, sorted_unique_E9 = sorted_uv_E9)
+})
+
+# Assign names to the results for clarity
+
+names(results_E9) <- colnames_E9
+
+# Print the results
+
+results_E9
+```
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_data$E9a), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_data$A1), na.last = TRUE) 
+```
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    A1 = factor(A1)
+  )
+         
+sort(unique(ispark_bl_data$A1), na.last = TRUE)       
+```
+
+> Convert A1 to factor
+
+```{r}
+sort(unique(ispark_bl_data$A2), na.last = TRUE) 
+```
+
+> Convert A2 to factor
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    A2 = factor(A2)
+  )
+         
+sort(unique(ispark_bl_data$A2), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$A3), na.last = TRUE) 
+```
+
+> Convert A3 to factor
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    A3 = factor(A3)
+  )
+         
+sort(unique(ispark_bl_data$A3), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$B1), na.last = TRUE) 
+```
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    B1 = factor(B1)
+  )
+         
+sort(unique(ispark_bl_data$B1), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$B1_1), na.last = TRUE) 
+```
+
+> Convert B1_1 to factor
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    B1_1 = factor(B1_1)
+  )
+         
+sort(unique(ispark_bl_data$B1_1), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$B1_2), na.last = TRUE) 
+```
+
+> B1_2 is blank, drop it.
+
+```{r}
+sort(unique(ispark_bl_data$B2), na.last = TRUE) 
+```
+
+```{r}
+B2_levels <- c("18–24 years",	"25–34 years",	"35–44 years",	"45–59 years",	"60 years and above")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    B2 = factor(B2, levels = B2_levels, ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_data$B2), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$B3), na.last = TRUE) 
+```
+
+> Convert B3 to factor
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    B3 = factor(B3)
+  )
+         
+sort(unique(ispark_bl_data$B3), na.last = TRUE)       
+```
+
+```{r}
+sort(unique(ispark_bl_data$B4), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_data$B5), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_data$B6), na.last = TRUE) 
+```
+
+```{r}
+table(ispark_bl_data$B6, useNA = "ifany")
+```
+
+> Convert "Not sure" to NA_character then convert B6 to factor.
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    B6 = case_when(
+      B6 == "Prefer not to answer" ~ NA_character_,
+      TRUE ~ B6
+    ),
+    B6 = factor(B6, levels = c("No", "Yes"))
+  )
+         
+sort(unique(ispark_bl_data$B6), na.last = TRUE)       
+```
+
+```{r}
+table(ispark_bl_data$B6, useNA = "ifany")
+```
+
+```{r}
+sort(unique(ispark_bl_data$B7), na.last = TRUE) 
+```
+
+```{r}
+table(ispark_bl_data$B7, useNA = "ifany")
+```
+
+```{r}
+sort(unique(ispark_bl_data$B7_other), na.last = TRUE) 
+```
+
+> B7_other is blank; drop it. Convert "Other (specify)" to NA_character then convert B7 to ordinal.
+
+```{r}
+B7_levels <- c("Primary",	"Secondary",	"Certificate",	"Diploma",	"Undergraduate degree",	"Postgraduate degree", "None")
+
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(
+    B7 = case_when(
+      B7 == "Other (specify)" ~ NA_character_,
+      TRUE ~ B7
+    ),
+    B7 = factor(B7, levels = B7_levels, ordered = TRUE)
+  )
+         
+sort(unique(ispark_bl_data$B7), na.last = TRUE)       
+```
+
+```{r}
+table(ispark_bl_data$B7, useNA = "ifany")
+```
+
+```{r}
+sort(unique(ispark_bl_data$B8), na.last = TRUE) 
+```
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(B8 = factor(B8, levels = c("No", "Yes"))) 
+
+sort(unique(ispark_bl_data$B8), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$B9), na.last = TRUE) 
+```
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(B9 = factor(B9, levels = c("No", "Yes"))) 
+
+sort(unique(ispark_bl_data$B9), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$B10), na.last = TRUE) 
+```
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  mutate(B10 = factor(B10, levels = c("No", "Yes"))) 
+
+sort(unique(ispark_bl_data$B10), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_data$`_index`), na.last = TRUE) 
+```
+
+> Convert index into string
+
+```{r}
+ispark_bl_data <- ispark_bl_data |> 
+  mutate(`_index` = as.character(`_index`))
+```
+
+```{r}
+#names(ispark_bl_data)
+#View(ispark_bl_data)
+```
+
+> The following columns are not necessary; drop them. instanceID, `_id`, `_uuid`, `_submission_time`, `_parent_table_name`, `_parent_index`, `_tags`, `_notes`, `_version`, `_duration`, `_submitted_by`, `_xform_id`
+
+# Column names and labels
+
+```{r}
+column_labels <- c(
+  starttime = "starttime",
+endtime = "endtime",
+duration_mins = "duration_mins",
+consent = "I agree to participate in this research",
+irrigation_yes = "Did you or your household practice any form of irrigation on your farm during the 2024 farming season?",
+enumerator_name = "A0. Enumerator's Name",
+id = "Farmer ID",
+phone = "Farmer phone number",
+C1 = "C1. What is the total size of the land you owned in 2024 (in acres)?",
+C1_1 = "C1.1 Of the land you owned in 2024, how many acres were cultivated for crop production?",
+C1_2 = "C1.2 How much of the owned land in acres was rented out in 2024?",
+land_used = "land_used",
+C1_3 = "C1.3 Did you rent in any land for agricultural purposes in 2024?",
+C1_4 = "C1.4 How many acres of the land you rented in during 2024 were used for crop production?",
+C2 = "C3. Which crops did you grow at any time during 2024?",
+`C2.Arrowroots (Nduma)` = "C2.Arrowroots (Nduma)",
+C2.Avocadoes = "C2.Avocadoes",
+`C2.Bambara nuts` = "C2.Bambara nuts",
+C2.Bananas = "C2.Bananas",
+`C2.Brachiaria grass (Mulato II)` = "C2.Brachiaria grass (Mulato II)",
+C2.Cabbages = "C2.Cabbages",
+`C2.Capsicums/Bell peppers/Pilipili hoho` = "C2.Capsicums/Bell peppers/Pilipili hoho",
+C2.Cassava = "C2.Cassava",
+`C2.Chili/pepper` = "C2.Chili/pepper",
+`C2.Citrus (e.g. Lemons and oranges)` = "C2.Citrus (e.g. Lemons and oranges)",
+C2.Coffee = "C2.Coffee",
+`C2.Common beans` = "C2.Common beans",
+`C2.Cowpeas (Kunde)` = "C2.Cowpeas (Kunde)",
+C2.Desmodium = "C2.Desmodium",
+`C2.Green grams (Mung beans)` = "C2.Green grams (Mung beans)",
+C2.Grevillea = "C2.Grevillea",
+C2.Groundnuts = "C2.Groundnuts",
+C2.Guavas = "C2.Guavas",
+`C2.Indegenous vegetables` = "C2.Indegenous vegetables",
+`C2.Irish potatoes` = "C2.Irish potatoes",
+`C2.Kales (Sukuma wiki)` = "C2.Kales (Sukuma wiki)",
+C2.Lablab = "C2.Lablab",
+`C2.Leafy cowpea` = "C2.Leafy cowpea",
+C2.Maize = "C2.Maize",
+C2.Mangoes = "C2.Mangoes",
+C2.Millet = "C2.Millet",
+`C2.Napier Grass` = "C2.Napier Grass",
+C2.Onions = "C2.Onions",
+`C2.Papaya (Pawpaw)` = "C2.Papaya (Pawpaw)",
+`C2.Passion fruits` = "C2.Passion fruits",
+`C2.Pigeon peas` = "C2.Pigeon peas",
+C2.Pineapples = "C2.Pineapples",
+C2.Rice = "C2.Rice",
+C2.Sesame = "C2.Sesame",
+C2.Sesbania = "C2.Sesbania",
+C2.Sorghum = "C2.Sorghum",
+C2.Soyabeans = "C2.Soyabeans",
+C2.Spinach = "C2.Spinach",
+C2.Sugarcane = "C2.Sugarcane",
+C2.Sunflower = "C2.Sunflower",
+`C2.Sweet potatoes` = "C2.Sweet potatoes",
+C2.Tea = "C2.Tea",
+C2.Tomatoes = "C2.Tomatoes",
+`C2.Tree tomatoes (Tamarillo)` = "C2.Tree tomatoes (Tamarillo)",
+C2.Watermelon = "C2.Watermelon",
+C2.Wheat = "C2.Wheat",
+C2.Yams = "C2.Yams",
+`C2.Other (specify)` = "C2.Other (specify)",
+C2_1 = "C3.1 Please specify the crop(s) you grew at any time during 2024.",
+C2_cassava_qtty = "How much cassava did you harvest in 2024, from all your harvests combined? (Specify in kilograms, bags, or another unit)",
+C2_cassava_qtty_is0 = "What was the reason for having zero cassava production in 2024?",
+C2_cassava_unit = "What unit did you use to measure the total cassava you harvested in 2024? (e.g., kilograms, bags, tins, etc.)",
+cassava_unit_other = "If not listed above, specify the other unit you used to measure cassava harvested in 2024.",
+cowpeas_qtty = "How much cowpeas did you harvest in 2024, from all your harvests combined? (Specify the quantity and unit used)",
+cowpeas_qtty_is0 = "What was the reason for having zero cowpeas production in 2024?",
+cowpeas_unit = "What unit did you use to measure the total cowpeas you harvested in 2024?",
+cowpeas_unit_other = "If the unit you used to measure cowpeas harvested in 2024 is not listed, please specify it here.",
+sorghum_qtty = "How much sorghum did you harvest in 2024, from all your harvests combined?",
+sorghum_qtty_is0 = "What was the reason for having zero sorghum production in 2024?",
+sorghum_unit = "What unit did you use to measure the total sorghum you harvested in 2024?",
+sorghum_unit_other = "If the unit you used to measure sorghum harvested in 2024 is not listed, please specify it here.",
+maize_qtty = "How much maize did you harvest in 2024, from all your harvests combined?",
+maize_qtty_is0 = "What was the reason for having zero maize production in 2024?",
+maize_unit = "What unit did you use to measure the total maize you harvested in 2024?",
+maize_unit_other = "If the unit you used to measure maize harvested in 2024 is not listed, please specify it here.",
+beans_qtty = "How much beans did you harvest in 2024, from all your harvests combined?",
+beans_qtty_is0 = "What was the reason for having zero beans production in 2024?",
+beans_unit = "What unit did you use to measure the total beans you harvested in 2024?",
+beans_unit_other = "If the unit you used to measure beans harvested in 2024 is not listed, please specify it here.",
+harvest = "Where did you typically store your crop harvests in 2024?",
+`harvest.In the house (living area or separate room)` = "harvest.In the house (living area or separate room)",
+`harvest.In a granary/traditional store` = "harvest.In a granary/traditional store",
+`harvest.In a modern storage facility (e.g., hermetic bags, metal silos)` = "harvest.In a modern storage facility (e.g., hermetic bags, metal silos)",
+`harvest.At a cooperative or communal storage` = "harvest.At a cooperative or communal storage",
+`harvest.Sold immediately after harvest (no storage)` = "harvest.Sold immediately after harvest (no storage)",
+`harvest.Other (please specify)` = "harvest.Other (please specify)",
+harvest_other = "Please specify where you store your crop harvest",
+C4 = "C4. Did your household own any livestock in 2024?",
+C5 = "C5. If yes, which types of livestock did your household own in 2024?",
+`C5.Beef cattle` = "C5.Beef cattle",
+C5.Bees = "C5.Bees",
+C5.Calves = "C5.Calves",
+C5.Camel = "C5.Camel",
+`C5.Dairy cows` = "C5.Dairy cows",
+C5.Donkeys = "C5.Donkeys",
+C5.Fish = "C5.Fish",
+C5.Goats = "C5.Goats",
+`C5.Horses/mules` = "C5.Horses/mules",
+C5.Pigs = "C5.Pigs",
+C5.Poultry = "C5.Poultry",
+C5.Rabbits = "C5.Rabbits",
+C5.Sheep = "C5.Sheep",
+`C5.Trained oxen for ploughing` = "C5.Trained oxen for ploughing",
+C5.Indigenous_cows = "C5.Indigenous_cows",
+`C5.Other (specify)` = "C5.Other (specify)",
+C5_1 = "C5.1 Please specify the types of livestock your household owned in 2024.",
+repeat_livestock_count = "repeat_livestock_count",
+C6_1 = "C6.1 In 2024, how much income did your household earn from selling crops?",
+C6_2 = "C6.2 In 2024, how much income did your household earn from selling livestock?",
+C6_3 = "C6.3 In 2024, how much income did your household earn from selling animal products (e.g., milk, eggs, manure)?",
+D1 = "D1. Did your household use any of the following farming practices at any time during 2024?",
+`D1.Organic fertilizer` = "D1.Organic fertilizer",
+`D1.Inorganic fertilizers` = "D1.Inorganic fertilizers",
+D1.Intercropping = "D1.Intercropping",
+D1.Irrigation = "D1.Irrigation",
+`D1.Push and Pull` = "D1.Push and Pull",
+`D1.Use of Improved seeds/ varieties` = "D1.Use of Improved seeds/ varieties",
+`D1.Minimum tillage` = "D1.Minimum tillage",
+D1.Agroforestry = "D1.Agroforestry",
+`D1.Crop rotation` = "D1.Crop rotation",
+D1.Mulching = "D1.Mulching",
+`D1.Rainwater Harvesting- Farm Ponds` = "D1.Rainwater Harvesting- Farm Ponds",
+`D1.Drainage management` = "D1.Drainage management",
+`D1.Cover crops` = "D1.Cover crops",
+`D1.Green Manure` = "D1.Green Manure",
+`D1.Residue retention` = "D1.Residue retention",
+`D1.Digital agro-advisory` = "D1.Digital agro-advisory",
+`D1.Crop and Livestock Insurance` = "D1.Crop and Livestock Insurance",
+`D1.Integrated Pest Management` = "D1.Integrated Pest Management",
+`D1.Rotational Grazing` = "D1.Rotational Grazing",
+`D1.Cross-breed of high yielding livestock breeds` = "D1.Cross-breed of high yielding livestock breeds",
+D1.Fallowing = "D1.Fallowing",
+`D1.Terracing / Soil bunds` = "D1.Terracing / Soil bunds",
+`D1.Zai pits or planting basins` = "D1.Zai pits or planting basins",
+`D1.Zero grazing (cut-and-carry)` = "D1.Zero grazing (cut-and-carry)",
+`D1.Fodder Management` = "D1.Fodder Management",
+`D1.Mobile-based market price alerts` = "D1.Mobile-based market price alerts",
+`D1.Other (specify)` = "D1.Other (specify)",
+D1_a = "D1.1 Please specify the farming practices your household used at any time during 2024.",
+D2_1 = "Which types of organic fertilizer did your household apply in 2024?",
+`D2_1.Farmyard manure` = "D2_1.Farmyard manure",
+`D2_1.Poultry manure` = "D2_1.Poultry manure",
+`D2_1.Fish and bone meal` = "D2_1.Fish and bone meal",
+`D2_1.Green manure` = "D2_1.Green manure",
+D2_1.Compost = "D2_1.Compost",
+`D2_1.Other (specify)` = "D2_1.Other (specify)",
+D2_1_other = "D3.4 If not listed above, please specify any other type of organic fertilizer your household applied in 2024.",
+repeat_org_fert_count = "repeat_org_fert_count",
+transport = "What means of transport did your household use to move farmyard manure to the farm in 2024?",
+transport.Wheelbarrow = "transport.Wheelbarrow",
+`transport.Ox-cart / donkey-cart` = "transport.Ox-cart / donkey-cart",
+transport.Bicycle = "transport.Bicycle",
+`transport.Vehicle / tractor` = "transport.Vehicle / tractor",
+`transport.Headload / carried by hand` = "transport.Headload / carried by hand",
+`transport.Other (please specify)` = "transport.Other (please specify)",
+transport_other = "If not listed above, please specify the means of transport your household used to move farmyard manure to the farm in 2024.",
+D3_aa = "Was there an input supplier selling inorganic fertilizers within a reasonable distance from your household in 2024?",
+D3_bb = "Approximately how far (in kilometers) was the nearest input supplier selling inorganic fertilizers from your household in 2024?",
+D3_cc = "Did your household obtain any inorganic fertilizer through a government subsidy program at any time in 2024?",
+D3_3 = "D3.3 Which types of inorganic fertilizer did your household apply in 2024?",
+D3_3.CAN = "D3_3.CAN",
+D3_3.DAP = "D3_3.DAP",
+D3_3.NPK = "D3_3.NPK",
+D3_3.TSP = "D3_3.TSP",
+`D3_3.Rock Phosphate` = "D3_3.Rock Phosphate",
+D3_3.Urea = "D3_3.Urea",
+`D3_3.Branded fertilizer blends (Yara)` = "D3_3.Branded fertilizer blends (Yara)",
+D3_3.Lime = "D3_3.Lime",
+`D3_3.Foliar Fertilizer` = "D3_3.Foliar Fertilizer",
+`D3_3.Other (specify)` = "D3_3.Other (specify)",
+D3_3other = "D3.4 If not listed above, please specify any other type of inorganic fertilizer your household applied in 2024.",
+repeat_inorg_fert_count = "repeat_inorg_fert_count",
+D4_crop_irrigated = "Which were the top three crops your household irrigated in 2024? (Select up to 3 crops)",
+`D4_crop_irrigated.Arrowroots (Nduma)` = "D4_crop_irrigated.Arrowroots (Nduma)",
+D4_crop_irrigated.Avocadoes = "D4_crop_irrigated.Avocadoes",
+`D4_crop_irrigated.Bambara nuts` = "D4_crop_irrigated.Bambara nuts",
+D4_crop_irrigated.Bananas = "D4_crop_irrigated.Bananas",
+`D4_crop_irrigated.Brachiaria grass (Mulato II)` = "D4_crop_irrigated.Brachiaria grass (Mulato II)",
+D4_crop_irrigated.Cabbages = "D4_crop_irrigated.Cabbages",
+`D4_crop_irrigated.Capsicums/Bell peppers/Pilipili hoho` = "D4_crop_irrigated.Capsicums/Bell peppers/Pilipili hoho",
+D4_crop_irrigated.Cassava = "D4_crop_irrigated.Cassava",
+`D4_crop_irrigated.Chili/pepper` = "D4_crop_irrigated.Chili/pepper",
+`D4_crop_irrigated.Citrus (e.g. Lemons and oranges)` = "D4_crop_irrigated.Citrus (e.g. Lemons and oranges)",
+D4_crop_irrigated.Coffee = "D4_crop_irrigated.Coffee",
+`D4_crop_irrigated.Common beans` = "D4_crop_irrigated.Common beans",
+`D4_crop_irrigated.Cowpeas (Kunde)` = "D4_crop_irrigated.Cowpeas (Kunde)",
+D4_crop_irrigated.Desmodium = "D4_crop_irrigated.Desmodium",
+`D4_crop_irrigated.Green grams (Mung beans)` = "D4_crop_irrigated.Green grams (Mung beans)",
+D4_crop_irrigated.Grevillea = "D4_crop_irrigated.Grevillea",
+D4_crop_irrigated.Groundnuts = "D4_crop_irrigated.Groundnuts",
+D4_crop_irrigated.Guavas = "D4_crop_irrigated.Guavas",
+`D4_crop_irrigated.Indegenous vegetables` = "D4_crop_irrigated.Indegenous vegetables",
+`D4_crop_irrigated.Irish potatoes` = "D4_crop_irrigated.Irish potatoes",
+`D4_crop_irrigated.Kales (Sukuma wiki)` = "D4_crop_irrigated.Kales (Sukuma wiki)",
+D4_crop_irrigated.Lablab = "D4_crop_irrigated.Lablab",
+`D4_crop_irrigated.Leafy cowpea` = "D4_crop_irrigated.Leafy cowpea",
+D4_crop_irrigated.Maize = "D4_crop_irrigated.Maize",
+D4_crop_irrigated.Mangoes = "D4_crop_irrigated.Mangoes",
+D4_crop_irrigated.Millet = "D4_crop_irrigated.Millet",
+`D4_crop_irrigated.Napier Grass` = "D4_crop_irrigated.Napier Grass",
+D4_crop_irrigated.Onions = "D4_crop_irrigated.Onions",
+`D4_crop_irrigated.Papaya (Pawpaw)` = "D4_crop_irrigated.Papaya (Pawpaw)",
+`D4_crop_irrigated.Passion fruits` = "D4_crop_irrigated.Passion fruits",
+`D4_crop_irrigated.Pigeon peas` = "D4_crop_irrigated.Pigeon peas",
+D4_crop_irrigated.Pineapples = "D4_crop_irrigated.Pineapples",
+D4_crop_irrigated.Rice = "D4_crop_irrigated.Rice",
+D4_crop_irrigated.Sesame = "D4_crop_irrigated.Sesame",
+D4_crop_irrigated.Sesbania = "D4_crop_irrigated.Sesbania",
+D4_crop_irrigated.Sorghum = "D4_crop_irrigated.Sorghum",
+D4_crop_irrigated.Soyabeans = "D4_crop_irrigated.Soyabeans",
+D4_crop_irrigated.Spinach = "D4_crop_irrigated.Spinach",
+D4_crop_irrigated.Sugarcane = "D4_crop_irrigated.Sugarcane",
+D4_crop_irrigated.Sunflower = "D4_crop_irrigated.Sunflower",
+`D4_crop_irrigated.Sweet potatoes` = "D4_crop_irrigated.Sweet potatoes",
+D4_crop_irrigated.Tea = "D4_crop_irrigated.Tea",
+D4_crop_irrigated.Tomatoes = "D4_crop_irrigated.Tomatoes",
+`D4_crop_irrigated.Tree tomatoes (Tamarillo)` = "D4_crop_irrigated.Tree tomatoes (Tamarillo)",
+D4_crop_irrigated.Watermelon = "D4_crop_irrigated.Watermelon",
+D4_crop_irrigated.Wheat = "D4_crop_irrigated.Wheat",
+D4_crop_irrigated.Yams = "D4_crop_irrigated.Yams",
+`D4_crop_irrigated.Other (specify)` = "D4_crop_irrigated.Other (specify)",
+D4_crop_irrigated_other = "If not listed above, please specify any other crop your household irrigated in 2024.",
+repeat_crop_count = "repeat_crop_count",
+D4_6 = "D4.6 Why did your household not use irrigation on your farm in 2024?",
+`D4_6.Lack of water source` = "D4_6.Lack of water source",
+`D4_6.High cost of irrigation equipment` = "D4_6.High cost of irrigation equipment",
+`D4_6.Lack of knowledge or skills` = "D4_6.Lack of knowledge or skills",
+`D4_6.Rainfed farming is sufficient` = "D4_6.Rainfed farming is sufficient",
+`D4_6.Land not suitable for irrigation` = "D4_6.Land not suitable for irrigation",
+`D4_6.Labor constraints` = "D4_6.Labor constraints",
+`D4_6.Lack of access to irrigation support programs` = "D4_6.Lack of access to irrigation support programs",
+`D4_6.Other (specify)` = "D4_6.Other (specify)",
+D4_6_other = "D4.61 If not listed above, please specify the reason why your household did not use irrigation on your farm in 2024.",
+D5_1 = "D5.1 What was the primary crop your household used for intercropping in 2024?",
+D5_1other = "D5.11 If not listed above, please specify the primary crop your household used for intercropping in 2024.",
+calc10 = "calc10",
+D5_2 = "D5.2 What was the secondary crop your household used for intercropping in 2024?",
+D5_2other = "D5.22 If not listed above, please specify the secondary crop your household used for intercropping in 2024.",
+D5_3 = "D5.3 What was your household's main reason for selecting ${calc10} as the primary crop for intercropping in 2024?",
+D5_3other = "D5.33 If not listed above, please specify your household's reason for selecting the primary crop for intercropping in 2024.",
+calc = "calc",
+intercrop_info_received = "In 2024, did your household receive any information or advice on intercropping from any source?",
+rank_ishamba = "D5.41 Rank: Weather forecast and advisory received from iShamba in 2024",
+rank_otherorg = "D5.42 Rank: Weather forecast and advisory received from another organization in 2024",
+rank_neighbor = "D5.43 Rank: Advice or information received from your neighbor in 2024",
+rank_previous = "D5.44 Rank: Your household's previous experience with cropping systems before 2024",
+D5_6 = "D5.6 In your opinion, which cropping system was most resistant to drought in 2024?",
+D5_7 = "D5.7 If your household considers intercropping to be the most drought-resistant system in 2024, please specify which intercropping combination you believe worked best.",
+`D5_7.Arrowroots (Nduma)` = "D5_7.Arrowroots (Nduma)",
+D5_7.Avocadoes = "D5_7.Avocadoes",
+`D5_7.Bambara nuts` = "D5_7.Bambara nuts",
+D5_7.Bananas = "D5_7.Bananas",
+`D5_7.Brachiaria grass (Mulato II)` = "D5_7.Brachiaria grass (Mulato II)",
+D5_7.Cabbages = "D5_7.Cabbages",
+`D5_7.Capsicums/Bell peppers/Pilipili hoho` = "D5_7.Capsicums/Bell peppers/Pilipili hoho",
+D5_7.Cassava = "D5_7.Cassava",
+`D5_7.Chili/pepper` = "D5_7.Chili/pepper",
+`D5_7.Citrus (e.g. Lemons and oranges)` = "D5_7.Citrus (e.g. Lemons and oranges)",
+D5_7.Coffee = "D5_7.Coffee",
+`D5_7.Common beans` = "D5_7.Common beans",
+`D5_7.Cowpeas (Kunde)` = "D5_7.Cowpeas (Kunde)",
+D5_7.Desmodium = "D5_7.Desmodium",
+`D5_7.Green grams (Mung beans)` = "D5_7.Green grams (Mung beans)",
+D5_7.Grevillea = "D5_7.Grevillea",
+D5_7.Groundnuts = "D5_7.Groundnuts",
+D5_7.Guavas = "D5_7.Guavas",
+`D5_7.Indegenous vegetables` = "D5_7.Indegenous vegetables",
+`D5_7.Irish potatoes` = "D5_7.Irish potatoes",
+`D5_7.Kales (Sukuma wiki)` = "D5_7.Kales (Sukuma wiki)",
+D5_7.Lablab = "D5_7.Lablab",
+`D5_7.Leafy cowpea` = "D5_7.Leafy cowpea",
+D5_7.Maize = "D5_7.Maize",
+D5_7.Mangoes = "D5_7.Mangoes",
+D5_7.Millet = "D5_7.Millet",
+`D5_7.Napier Grass` = "D5_7.Napier Grass",
+D5_7.Onions = "D5_7.Onions",
+`D5_7.Papaya (Pawpaw)` = "D5_7.Papaya (Pawpaw)",
+`D5_7.Passion fruits` = "D5_7.Passion fruits",
+`D5_7.Pigeon peas` = "D5_7.Pigeon peas",
+D5_7.Pineapples = "D5_7.Pineapples",
+D5_7.Rice = "D5_7.Rice",
+D5_7.Sesame = "D5_7.Sesame",
+D5_7.Sesbania = "D5_7.Sesbania",
+D5_7.Sorghum = "D5_7.Sorghum",
+D5_7.Soyabeans = "D5_7.Soyabeans",
+D5_7.Spinach = "D5_7.Spinach",
+D5_7.Sugarcane = "D5_7.Sugarcane",
+D5_7.Sunflower = "D5_7.Sunflower",
+`D5_7.Sweet potatoes` = "D5_7.Sweet potatoes",
+D5_7.Tea = "D5_7.Tea",
+D5_7.Tomatoes = "D5_7.Tomatoes",
+`D5_7.Tree tomatoes (Tamarillo)` = "D5_7.Tree tomatoes (Tamarillo)",
+D5_7.Watermelon = "D5_7.Watermelon",
+D5_7.Wheat = "D5_7.Wheat",
+D5_7.Yams = "D5_7.Yams",
+`D5_7.Other (specify)` = "D5_7.Other (specify)",
+D5_7other = "D5.71 Please specify the crop(s) your household used in the intercropping system in 2024",
+ppt = "D8. Which crops did your household grow using the Push-Pull method in 2024?",
+`ppt.Arrowroots (Nduma)` = "ppt.Arrowroots (Nduma)",
+ppt.Avocadoes = "ppt.Avocadoes",
+`ppt.Bambara nuts` = "ppt.Bambara nuts",
+ppt.Bananas = "ppt.Bananas",
+`ppt.Brachiaria grass (Mulato II)` = "ppt.Brachiaria grass (Mulato II)",
+ppt.Cabbages = "ppt.Cabbages",
+ppt.Cassava = "ppt.Cassava",
+`ppt.Chili/pepper` = "ppt.Chili/pepper",
+`ppt.Citrus (e.g. Lemons and oranges)` = "ppt.Citrus (e.g. Lemons and oranges)",
+ppt.Coffee = "ppt.Coffee",
+`ppt.Common beans` = "ppt.Common beans",
+`ppt.Cowpeas (kunde)` = "ppt.Cowpeas (kunde)",
+ppt.Desmodium = "ppt.Desmodium",
+`ppt.Green grams (mung beans)` = "ppt.Green grams (mung beans)",
+ppt.Grevillea = "ppt.Grevillea",
+ppt.Groundnuts = "ppt.Groundnuts",
+ppt.Guavas = "ppt.Guavas",
+`ppt.Indigenous vegetables` = "ppt.Indigenous vegetables",
+`ppt.Irish potatoes` = "ppt.Irish potatoes",
+`ppt.Kales (Sukuma wiki)` = "ppt.Kales (Sukuma wiki)",
+`ppt.Leafy cowpea` = "ppt.Leafy cowpea",
+ppt.Maize = "ppt.Maize",
+ppt.Mangoes = "ppt.Mangoes",
+ppt.Millet = "ppt.Millet",
+`ppt.Napier Grass` = "ppt.Napier Grass",
+ppt.Onions = "ppt.Onions",
+`ppt.Papaya (Pawpaw)` = "ppt.Papaya (Pawpaw)",
+`ppt.Passion fruits` = "ppt.Passion fruits",
+`ppt.Pigeon peas` = "ppt.Pigeon peas",
+ppt.Pineapples = "ppt.Pineapples",
+ppt.Rice = "ppt.Rice",
+ppt.Sesame = "ppt.Sesame",
+ppt.Sesbania = "ppt.Sesbania",
+ppt.Sorghum = "ppt.Sorghum",
+ppt.Soyabeans = "ppt.Soyabeans",
+ppt.Spinach = "ppt.Spinach",
+`ppt.Sudan grass` = "ppt.Sudan grass",
+ppt.Sugarcane = "ppt.Sugarcane",
+ppt.Sunflower = "ppt.Sunflower",
+`ppt.Sweet potatoes` = "ppt.Sweet potatoes",
+ppt.Tea = "ppt.Tea",
+ppt.Tomatoes = "ppt.Tomatoes",
+`ppt.Tree tomatoes (tamarillo)` = "ppt.Tree tomatoes (tamarillo)",
+ppt.Watermelon = "ppt.Watermelon",
+ppt.Wheat = "ppt.Wheat",
+ppt.Yams = "ppt.Yams",
+`ppt.Other (specify)` = "ppt.Other (specify)",
+ppt_other = "D8.1 If not listed above, please specify the crops your household grew using the Push-Pull method in 2024.",
+seeds = "D9. What qualities did your household consider when selecting improved seeds or crop varieties in 2024?",
+`seeds.Drought resistance / tolerant` = "seeds.Drought resistance / tolerant",
+`seeds.Disease resistance / tolerant` = "seeds.Disease resistance / tolerant",
+`seeds.Pest resistance / tolerant` = "seeds.Pest resistance / tolerant",
+`seeds.Flood resistance / tolerant` = "seeds.Flood resistance / tolerant",
+`seeds.High yielding` = "seeds.High yielding",
+`seeds.Stress tolerant` = "seeds.Stress tolerant",
+`seeds.Early maturing` = "seeds.Early maturing",
+`seeds.Market demand / Price advantage` = "seeds.Market demand / Price advantage",
+`seeds.Taste or cooking quality` = "seeds.Taste or cooking quality",
+`seeds.Suitability to soil type` = "seeds.Suitability to soil type",
+`seeds.Seed availability / Accessibility` = "seeds.Seed availability / Accessibility",
+`seeds.Compatibility with intercropping` = "seeds.Compatibility with intercropping",
+`seeds.Other (please specify)` = "seeds.Other (please specify)",
+seeds_other = "D9.1 If not listed above, please specify any other qualities your household considered when selecting improved seeds or crop varieties in 2024.",
+E1 = "E1. Did your household receive any climate information or agro-advisory services at any time during 2024?",
+E2 = "E2. What were the sources of climate information or agro-advisory services your household accessed in 2024?",
+E2.KMD = "E2.KMD",
+E2.KALRO = "E2.KALRO",
+`E2.Farm Radio` = "E2.Farm Radio",
+`E2.Shamba shape-up` = "E2.Shamba shape-up",
+E2.Kilimo = "E2.Kilimo",
+E2.iShamba = "E2.iShamba",
+`E2.Other (specify)` = "E2.Other (specify)",
+E2_1 = "E2.1 If not listed above, please specify any other source of climate information or agro-advisory your household accessed in 2024.",
+advisory_channels = "E2.2 Through which channels did your household receive agricultural advisories in 2024?",
+advisory_channels.TV = "advisory_channels.TV",
+advisory_channels.Radio = "advisory_channels.Radio",
+advisory_channels.SMS = "advisory_channels.SMS",
+`advisory_channels.Digital Platforms` = "advisory_channels.Digital Platforms",
+`advisory_channels.Extension officers` = "advisory_channels.Extension officers",
+`advisory_channels.Print media (e.g. newspapers)` = "advisory_channels.Print media (e.g. newspapers)",
+`advisory_channels.Other (specify)` = "advisory_channels.Other (specify)",
+advisory_channels_other = "E2.3 If not listed above, please specify any other channel through which your household received agricultural advisories in 2024.",
+E3_1 = "E3.3 How often did your household receive agricultural advisories through TV in 2024?",
+E3_2 = "E3.2 How often did your household receive agricultural advisories through radio in 2024?",
+E3_4 = "E3.4 How often did your household receive agricultural advisories through SMS (e.g., AgriTips) in 2024?",
+E3_5 = "E3.5 How often did your household receive agricultural advisories through digital platforms (e.g., WhatsApp, Internet) in 2024?",
+E3_6 = "E3.6 How often did your household receive agricultural advisories through extension officers in 2024?",
+E3_7 = "E3.7 How often did your household receive agricultural advisories through print media (e.g., magazines, newspapers) in 2024?",
+E3_97 = "E3.97 How often did your household receive agricultural advisories through ${advisory_channels_other} in 2024?",
+repeat_advisory_channels_count = "repeat_advisory_channels_count",
+E5_1 = "E5.1 How useful was TV as a source of information for your household's farming practices and decisions in 2024?",
+calc1 = "calc1",
+E5_2 = "E5.2 How useful was radio as a source of information for your household's farming practices and decisions in 2024?",
+calc2 = "calc2",
+E5_4 = "E5.4 How useful was SMS (e.g., AgriTips) as a source of information for your household's farming practices and decisions in 2024?",
+calc4 = "calc4",
+E5_5 = "E5.5 How useful were digital platforms (e.g., WhatsApp, Internet) as a source of information for your household's farming practices and decisions in 2024?",
+calc5 = "calc5",
+E5_6 = "E5.6 How useful were extension officers as a source of information for your household's farming practices and decisions in 2024?",
+calc6 = "calc6",
+E5_7 = "E5.7 How useful was print media (e.g., magazines, newspapers) as a source of information for your household's farming practices and decisions in 2024?",
+calc7 = "calc7",
+E5_8 = "E5.8 How useful was ${advisory_channels_other} as a source of information for your household's farming practices and decisions in 2024?",
+calc8 = "calc8",
+E6_1 = "E6.1 Why did your household consider TV to be ${calc1} as a source of farming information in 2024?",
+E6_2 = "E6.2 Why did your household consider radio to be ${calc2} as a source of farming information in 2024?",
+E6_4 = "E6.4 Why did your household consider SMS (e.g., AgriTips) to be ${calc4} as a source of farming information in 2024?",
+E6_5 = "E6.5 Why did your household consider digital platforms (e.g., WhatsApp, Internet) to be ${calc5} as a source of farming information in 2024?",
+E6_6 = "E6.6 Why did your household consider extension officers to be ${calc6} as a source of farming information in 2024?",
+E6_7 = "E6.7 Why did your household consider print media (e.g., magazines, newspapers) to be ${calc7} as a source of farming information in 2024?",
+E6_8 = "E6.8 Why did your household consider ${advisory_channels_other} to be ${calc8} as a source of farming information in 2024?",
+E7 = "E7. Do you think the weather forecast information your household received at the beginning of each season in 2024 was helpful?",
+E71 = "E7.1 Which of the following best describes how climate information influenced your household's planting schedule in 2024?",
+E72 = "E7.2 Which of the following best describes how climate information influenced your household's decision to use monocropping or intercropping in 2024?",
+E73 = "E7.3 Which of the following best describes how climate information influenced your household's choice of ${calc10} as the primary crop for intercropping in 2024?",
+advisory_decision_period = "In 2024, when did your household make most farming decisions in relation to the advisory you received?",
+service_needs_2024 = "In 2024, which services did your household need around the time of receiving advisory information?",
+`service_needs_2024.Loan for inputs` = "service_needs_2024.Loan for inputs",
+`service_needs_2024.Hired labor` = "service_needs_2024.Hired labor",
+`service_needs_2024.Irrigation services` = "service_needs_2024.Irrigation services",
+`service_needs_2024.Technical training` = "service_needs_2024.Technical training",
+`service_needs_2024.Market access` = "service_needs_2024.Market access",
+`service_needs_2024.Insurance access` = "service_needs_2024.Insurance access",
+`service_needs_2024.Other (specify)` = "service_needs_2024.Other (specify)",
+E8 = "E8. In your opinion, did the agricultural advisories your household received in 2024 help you make better farming decisions or improve your results (e.g., yields, income, fewer losses)?",
+E8a = "E8.1 If not, why do you think the agricultural advisories your household received in 2024 did not help improve your farming practices?",
+E9 = "E9. In your opinion, how could the agricultural advisories your household received in 2024 be improved (e.g., content, timing, delivery method)?",
+`E9.Provide more localized information` = "E9.Provide more localized information",
+`E9.Improve the timing of advisories to match farming calendar` = "E9.Improve the timing of advisories to match farming calendar",
+`E9.Use simpler language or clearer messages` = "E9.Use simpler language or clearer messages",
+`E9.Deliver advisories through more accessible channels (e.g. SMS, radio)` = "E9.Deliver advisories through more accessible channels (e.g. SMS, radio)",
+`E9.Include more practical or actionable recommendations` = "E9.Include more practical or actionable recommendations",
+`E9.Increase frequency of advisories` = "E9.Increase frequency of advisories",
+`E9.Other (specify)` = "E9.Other (specify)",
+E9a = "E9.1 If not listed above, please specify your household's suggestions for improving agricultural advisories received in 2024.",
+A1 = "A1. County",
+A2 = "A2. Sub-County",
+A3 = "A3. Ward",
+B1 = "B1. Are you the household head?",
+B1_1 = "B1.1 How are you related to the household head?",
+B1_2 = "B1.2 Please specify your relationship to the household head.",
+B2 = "B2. What was the age of the household head in 2024?",
+B3 = "B3. Gender of the household head",
+B4 = "B5. How many household members (adults and children) lived in your household during 2024?",
+B5 = "B4. How many adult household members (aged 18 years and above) lived in your household during 2024?",
+B6 = "B6. Does the household head have a partner?",
+B7 = "B7. What was the highest level of education attained by the household head as of 2024?",
+B7_other = "B7.1 If not listed above, please specify the highest level of education attained by the household head as of 2024.",
+B8 = "In 2024, was any member of your household employed or running a business to earn income?",
+B9 = "Did any member of your household have access to credit at any time in 2024?",
+B10 = "Do you have access to WhatsApp on your phone?",
+instanceID = "instanceID",
+`_id` = "_id",
+`_uuid` = "_uuid",
+`_submission_time` = "_submission_time",
+`_index` = "_index",
+`_parent_table_name` = "_parent_table_name",
+`_parent_index` = "_parent_index",
+`_tags` = "_tags",
+`_notes` = "_notes",
+`_version` = "_version",
+`_duration` = "_duration",
+`_submitted_by` = "_submitted_by",
+`_xform_id` = "_xform_id"
+  
+)
+
+```
+
+# Set column labels
+
+```{r}
+ispark_bl_data <- ispark_bl_data %>%
+  set_variable_labels(.labels = column_labels)
+
+#View(ispark_bl_data)
+```
+
+# Drop columns
+
+```{r}
+# Drop un-necessary columns
+
+ispark_bl_data_clean <- ispark_bl_data %>%
+  select(-c(starttime, endtime, duration_mins, consent, enumerator_name, phone, irrigation_yes, `C2.Bambara nuts`, `C2.Brachiaria grass (Mulato II)`, C2.Grevillea, C2.Guavas, `C2.Passion fruits`, C2.Pineapples, C2.Sesbania, C2.Tea, `C2.Tree tomatoes (Tamarillo)`, cassava_unit_other, cowpeas_unit_other,maize_qtty_is0, maize_unit_other, beans_unit_other, C5.Camel, C5.Donkeys, `C5.Horses/mules`, repeat_livestock_count, `D1.Drainage management`, `D1.Crop and Livestock Insurance`, `D1.Cross-breed of high yielding livestock breeds`, D1.Fallowing, `D1.Zai pits or planting basins`, `D1.Mobile-based market price alerts`, `D2_1.Fish and bone meal`, repeat_org_fert_count, D3_3.TSP, D4_crop_irrigated.Avocadoes, `D4_crop_irrigated.Bambara nuts`, `D4_crop_irrigated.Brachiaria grass (Mulato II)`, `D4_crop_irrigated.Citrus (e.g. Lemons and oranges)`, D4_crop_irrigated.Coffee, `D4_crop_irrigated.Green grams (Mung beans)`, D4_crop_irrigated.Grevillea, D4_crop_irrigated.Guavas, `D4_crop_irrigated.Irish potatoes`, D4_crop_irrigated.Lablab, D4_crop_irrigated.Mangoes, `D4_crop_irrigated.Napier Grass`, `D4_crop_irrigated.Papaya (Pawpaw)`, `D4_crop_irrigated.Passion fruits`, `D4_crop_irrigated.Pigeon peas`, D4_crop_irrigated.Pineapples, D4_crop_irrigated.Sesame, D4_crop_irrigated.Sesbania, D4_crop_irrigated.Sorghum, D4_crop_irrigated.Sugarcane, D4_crop_irrigated.Sunflower, D4_crop_irrigated.Tea, `D4_crop_irrigated.Tree tomatoes (Tamarillo)`, D4_crop_irrigated.Yams, repeat_crop_count, D5_1other, calc10, D5_2other, D5_3other, calc, 
+`ppt.Arrowroots (Nduma)`, ppt.Avocadoes, `ppt.Bambara nuts`, ppt.Bananas, ppt.Cabbages, ppt.Cassava, `ppt.Chili/pepper`, `ppt.Citrus (e.g. Lemons and oranges)`, ppt.Coffee, `ppt.Cowpeas (kunde)`, ppt.Grevillea, ppt.Groundnuts, ppt.Guavas, `ppt.Indigenous vegetables`, `ppt.Irish potatoes`, `ppt.Kales (Sukuma wiki)`, `ppt.Leafy cowpea`, ppt.Mangoes, ppt.Millet, `ppt.Napier Grass`, ppt.Onions, `ppt.Papaya (Pawpaw)`, `ppt.Passion fruits`, `ppt.Pigeon peas`, ppt.Pineapples, ppt.Rice, ppt.Sesame, ppt.Sesbania,ppt.Sorghum, ppt.Spinach, `ppt.Sudan grass`, ppt.Sugarcane, ppt.Sunflower, `ppt.Sweet potatoes`, ppt.Tea, ppt.Tomatoes, `ppt.Tree tomatoes (tamarillo)`, ppt.Watermelon, ppt.Wheat, ppt.Yams, `ppt.Other (specify)`, ppt_other, 
+`seeds.Stress tolerant`, `seeds.Market demand / Price advantage`, `seeds.Other (please specify)`, seeds_other, `advisory_channels.Print media (e.g. newspapers)`, E3_7, repeat_advisory_channels_count, calc1,	calc2,	calc4,	calc5,	calc6,	calc7,	calc8, E5_7, E6_7, B1_2, B7_other, instanceID,	`_id`,	`_uuid`,	`_submission_time`,	`_parent_table_name`,	`_parent_index`,	`_tags`,	`_notes`,	`_version`,	`_duration`,	`_submitted_by`,	`_xform_id`,
+# Columns cleaned later during or after analysis
+`C5.Other (specify)`, C5_1
+
+ )) 
+  
+
+# Check data dimension after dropping columns
+
+dim(ispark_bl_data_clean) 
+```
+
+```{r}
+# Check empty rows
+
+#empty_rows(ispark_bl_data)
+```
+
+#Tabulate farming practices
+
+```{r}
+table(ispark_bl_data$D1.Irrigation, useNA = "ifany")
+table(ispark_bl_data$D1.Intercropping, useNA = "ifany")
+table(ispark_bl_data$`D1.Organic fertilizer`, useNA = "ifany")
+table(ispark_bl_data$`D1.Inorganic fertilizers`, useNA = "ifany")
+table(ispark_bl_data$`D1.Push and Pull`, useNA = "ifany")
+```
+
+```{r}
+#View(ispark_bl_data_clean)
+
+unique(ispark_bl_data_clean$C5_Indigenous_cows)
+```
+
+# Rename columns
+
+```{r}
+ispark_bl_data_clean <- ispark_bl_data_clean %>%
+  rename(
+    
+    id = `id`,
+C1 = `C1`,
+C1_1 = `C1_1`,
+C1_2 = `C1_2`,
+land_used = `land_used`,
+C1_3 = `C1_3`,
+C1_4 = `C1_4`,
+C2 = `C2`,
+C2_Arrowroots = `C2.Arrowroots (Nduma)`,
+C2_Avocadoes = `C2.Avocadoes`,
+C2_Bananas = `C2.Bananas`,
+C2_Cabbages = `C2.Cabbages`,
+C2_Capsicums = `C2.Capsicums/Bell peppers/Pilipili hoho`,
+C2_Cassava = `C2.Cassava`,
+C2_Chili = `C2.Chili/pepper`,
+C2_Citrus = `C2.Citrus (e.g. Lemons and oranges)`,
+C2_Coffee = `C2.Coffee`,
+C2_beans = `C2.Common beans`,
+C2_Cowpeas = `C2.Cowpeas (Kunde)`,
+C2_Desmodium = `C2.Desmodium`,
+C2_Green_grams = `C2.Green grams (Mung beans)`,
+C2_Groundnuts = `C2.Groundnuts`,
+C2_Indegenous_veg = `C2.Indegenous vegetables`,
+C2_Irish_potatoes = `C2.Irish potatoes`,
+C2_Kales = `C2.Kales (Sukuma wiki)`,
+C2_Lablab = `C2.Lablab`,
+C2_Leafy_cowpea = `C2.Leafy cowpea`,
+C2_Maize = `C2.Maize`,
+C2_Mangoes = `C2.Mangoes`,
+C2_Millet = `C2.Millet`,
+C2_Napier_Grass = `C2.Napier Grass`,
+C2_Onions = `C2.Onions`,
+C2_Papaya = `C2.Papaya (Pawpaw)`,
+C2_Pigeon_peas = `C2.Pigeon peas`,
+C2_Rice = `C2.Rice`,
+C2_Sesame = `C2.Sesame`,
+C2_Sorghum = `C2.Sorghum`,
+C2_Soyabeans = `C2.Soyabeans`,
+C2_Spinach = `C2.Spinach`,
+C2_Sugarcane = `C2.Sugarcane`,
+C2_Sunflower = `C2.Sunflower`,
+C2_Sweet_potatoes = `C2.Sweet potatoes`,
+C2_Tomatoes = `C2.Tomatoes`,
+C2_Watermelon = `C2.Watermelon`,
+C2_Wheat = `C2.Wheat`,
+C2_Yams = `C2.Yams`,
+C2_Other_sp = `C2.Other (specify)`,
+C2_1 = `C2_1`,
+C2_cassava_qtty = `C2_cassava_qtty`,
+C2_cassava_qtty_is0 = `C2_cassava_qtty_is0`,
+C2_cassava_unit = `C2_cassava_unit`,
+cowpeas_qtty = `cowpeas_qtty`,
+cowpeas_qtty_is0 = `cowpeas_qtty_is0`,
+cowpeas_unit = `cowpeas_unit`,
+sorghum_qtty = `sorghum_qtty`,
+sorghum_qtty_is0 = `sorghum_qtty_is0`,
+sorghum_unit = `sorghum_unit`,
+sorghum_unit_other = `sorghum_unit_other`,
+maize_qtty = `maize_qtty`,
+maize_unit = `maize_unit`,
+beans_qtty = `beans_qtty`,
+beans_qtty_is0 = `beans_qtty_is0`,
+beans_unit = `beans_unit`,
+harvest = `harvest`,
+harvest_house = `harvest.In the house (living area or separate room)`,
+harvest_granary = `harvest.In a granary/traditional store`,
+harvest_modern = `harvest.In a modern storage facility (e.g., hermetic bags, metal silos)`,
+harvest_cooperative = `harvest.At a cooperative or communal storage`,
+harvest_Sold_immediately = `harvest.Sold immediately after harvest (no storage)`,
+harvest_Other_sp = `harvest.Other (please specify)`,
+harvest_other = `harvest_other`,
+C4 = `C4`,
+C5 = `C5`,
+C5_Beef_cattle = `C5.Beef cattle`,
+C5_Bees = `C5.Bees`,
+C5_Calves = `C5.Calves`,
+C5_Dairy_cows = `C5.Dairy cows`,
+C5_Fish = `C5.Fish`,
+C5_Goats = `C5.Goats`,
+C5_Pigs = `C5.Pigs`,
+C5_Poultry = `C5.Poultry`,
+C5_Rabbits = `C5.Rabbits`,
+C5_Sheep = `C5.Sheep`,
+C5_Trained_oxen = `C5.Trained oxen for ploughing`,
+C5_Indigenous_cows = `C5.Indigenous_cows`,
+# C5_Other_sp = `C5.Other (specify)`,
+# C5_1 = `C5_1`,
+C6_1 = `C6_1`,
+C6_2 = `C6_2`,
+C6_3 = `C6_3`,
+D1 = `D1`,
+D1_Org_fertilizer = `D1.Organic fertilizer`,
+D1_Inorg_fertilizers = `D1.Inorganic fertilizers`,
+D1_Intercropping = `D1.Intercropping`,
+D1_Irrigation = `D1.Irrigation`,
+D1_Push_Pull = `D1.Push and Pull`,
+D1_Improved_seeds = `D1.Use of Improved seeds/ varieties`,
+D1_Minimum_tillage = `D1.Minimum tillage`,
+D1_Agroforestry = `D1.Agroforestry`,
+D1_Crop_rotation = `D1.Crop rotation`,
+D1_Mulching = `D1.Mulching`,
+D1_Rainwater_Harvesting = `D1.Rainwater Harvesting- Farm Ponds`,
+D1_Cover_crops = `D1.Cover crops`,
+D1_Green_Manure = `D1.Green Manure`,
+D1_Residue_retention = `D1.Residue retention`,
+D1_Digital_advisory = `D1.Digital agro-advisory`,
+D1_IPM = `D1.Integrated Pest Management`,
+D1_Rotational_Grazing = `D1.Rotational Grazing`,
+D1_Terracing = `D1.Terracing / Soil bunds`,
+D1_Zero_grazing = `D1.Zero grazing (cut-and-carry)`,
+D1_Fodder_mgt = `D1.Fodder Management`,
+D1_Other_sp = `D1.Other (specify)`,
+D1_a = `D1_a`,
+D2_1 = `D2_1`,
+D2_1_Farmyard_manure = `D2_1.Farmyard manure`,
+D2_1_Poultry_manure = `D2_1.Poultry manure`,
+D2_1_Green_manure = `D2_1.Green manure`,
+D2_1_Compost = `D2_1.Compost`,
+D2_1_Other_sp = `D2_1.Other (specify)`,
+D2_1_other = `D2_1_other`,
+transport = `transport`,
+transport_Wheelbarrow = `transport.Wheelbarrow`,
+transport_cart = `transport.Ox-cart / donkey-cart`,
+transport_Bicycle = `transport.Bicycle`,
+transport_Vehicle = `transport.Vehicle / tractor`,
+transport_Headload = `transport.Headload / carried by hand`,
+transport_Other_sp = `transport.Other (please specify)`,
+transport_other = `transport_other`,
+D3_aa = `D3_aa`,
+D3_bb = `D3_bb`,
+D3_cc = `D3_cc`,
+D3_3 = `D3_3`,
+D3_3_CAN = `D3_3.CAN`,
+D3_3_DAP = `D3_3.DAP`,
+D3_3_NPK = `D3_3.NPK`,
+D3_3_Rock_Phosphate = `D3_3.Rock Phosphate`,
+D3_3_Urea = `D3_3.Urea`,
+D3_3_Branded_fertilizer = `D3_3.Branded fertilizer blends (Yara)`,
+D3_3_Lime = `D3_3.Lime`,
+D3_3_Foliar_Fertilizer = `D3_3.Foliar Fertilizer`,
+D3_3_Other_sp = `D3_3.Other (specify)`,
+D3_3other = `D3_3other`,
+repeat_inorg_fert_count = `repeat_inorg_fert_count`,
+D4_crop_irrigated = `D4_crop_irrigated`,
+D4_crop_irrigated_Arrowroots = `D4_crop_irrigated.Arrowroots (Nduma)`,
+D4_crop_irrigated_Bananas = `D4_crop_irrigated.Bananas`,
+D4_crop_irrigated_Cabbages = `D4_crop_irrigated.Cabbages`,
+D4_crop_irrigated_Capsicums = `D4_crop_irrigated.Capsicums/Bell peppers/Pilipili hoho`,
+D4_crop_irrigated_Cassava = `D4_crop_irrigated.Cassava`,
+D4_crop_irrigated_Chili = `D4_crop_irrigated.Chili/pepper`,
+D4_crop_irrigated_beans = `D4_crop_irrigated.Common beans`,
+D4_crop_irrigated_Cowpeas = `D4_crop_irrigated.Cowpeas (Kunde)`,
+D4_crop_irrigated_Desmodium = `D4_crop_irrigated.Desmodium`,
+D4_crop_irrigated_Groundnuts = `D4_crop_irrigated.Groundnuts`,
+D4_crop_irrig_Indeg_veg = `D4_crop_irrigated.Indegenous vegetables`,
+D4_crop_irrigated_Kales = `D4_crop_irrigated.Kales (Sukuma wiki)`,
+D4_crop_irrigated_Leafy_cowpea = `D4_crop_irrigated.Leafy cowpea`,
+D4_crop_irrigated_Maize = `D4_crop_irrigated.Maize`,
+D4_crop_irrigated_Millet = `D4_crop_irrigated.Millet`,
+D4_crop_irrigated_Onions = `D4_crop_irrigated.Onions`,
+D4_crop_irrigated_Rice = `D4_crop_irrigated.Rice`,
+D4_crop_irrigated_Soyabeans = `D4_crop_irrigated.Soyabeans`,
+D4_crop_irrigated_Spinach = `D4_crop_irrigated.Spinach`,
+D4_crop_irrigated_Sweet_potatoes = `D4_crop_irrigated.Sweet potatoes`,
+D4_crop_irrigated_Tomatoes = `D4_crop_irrigated.Tomatoes`,
+D4_crop_irrigated_Watermelon = `D4_crop_irrigated.Watermelon`,
+D4_crop_irrigated_Wheat = `D4_crop_irrigated.Wheat`,
+D4_crop_irrigated_Other_sp = `D4_crop_irrigated.Other (specify)`,
+D4_crop_irrigated_other = `D4_crop_irrigated_other`,
+D4_6 = `D4_6`,
+D4_6_Lack_water_source = `D4_6.Lack of water source`,
+D4_6_High_cost_irrig_equip = `D4_6.High cost of irrigation equipment`,
+D4_6_Lack_knowledge = `D4_6.Lack of knowledge or skills`,
+D4_6_Rainfed_farming = `D4_6.Rainfed farming is sufficient`,
+D4_6_Land_unsuitable = `D4_6.Land not suitable for irrigation`,
+D4_6_Labor_constraints = `D4_6.Labor constraints`,
+D4_6_inaccessible_irrig_pgm = `D4_6.Lack of access to irrigation support programs`,
+D4_6_Other_sp = `D4_6.Other (specify)`,
+D4_6_other = `D4_6_other`,
+D5_1 = `D5_1`,
+D5_2 = `D5_2`,
+D5_3 = `D5_3`,
+intercrop_info_received = `intercrop_info_received`,
+rank_ishamba = `rank_ishamba`,
+rank_otherorg = `rank_otherorg`,
+rank_neighbor = `rank_neighbor`,
+rank_previous = `rank_previous`,
+D5_6 = `D5_6`,
+D5_7 = `D5_7`,
+D5_7_Arrowroots = `D5_7.Arrowroots (Nduma)`,
+D5_7_Avocadoes = `D5_7.Avocadoes`,
+D5_7_Bambara_nuts = `D5_7.Bambara nuts`,
+D5_7_Bananas = `D5_7.Bananas`,
+D5_7_Brachiaria_grass = `D5_7.Brachiaria grass (Mulato II)`,
+D5_7_Cabbages = `D5_7.Cabbages`,
+D5_7_Capsicums = `D5_7.Capsicums/Bell peppers/Pilipili hoho`,
+D5_7_Cassava = `D5_7.Cassava`,
+D5_7_Chili = `D5_7.Chili/pepper`,
+D5_7_Citrus = `D5_7.Citrus (e.g. Lemons and oranges)`,
+D5_7_Coffee = `D5_7.Coffee`,
+D5_7_beans = `D5_7.Common beans`,
+D5_7_Cowpeas = `D5_7.Cowpeas (Kunde)`,
+D5_7_Desmodium = `D5_7.Desmodium`,
+D5_7_Green_grams = `D5_7.Green grams (Mung beans)`,
+D5_7_Grevillea = `D5_7.Grevillea`,
+D5_7_Groundnuts = `D5_7.Groundnuts`,
+D5_7_Guavas = `D5_7.Guavas`,
+D5_7_Indeg_vegetables = `D5_7.Indegenous vegetables`,
+D5_7_Irish_potatoes = `D5_7.Irish potatoes`,
+D5_7_Kales = `D5_7.Kales (Sukuma wiki)`,
+D5_7_Lablab = `D5_7.Lablab`,
+D5_7_Leafy_cowpea = `D5_7.Leafy cowpea`,
+D5_7_Maize = `D5_7.Maize`,
+D5_7_Mangoes = `D5_7.Mangoes`,
+D5_7_Millet = `D5_7.Millet`,
+D5_7_Napier_Grass = `D5_7.Napier Grass`,
+D5_7_Onions = `D5_7.Onions`,
+D5_7_Papaya = `D5_7.Papaya (Pawpaw)`,
+D5_7_Passion_fruits = `D5_7.Passion fruits`,
+D5_7_Pigeon_peas = `D5_7.Pigeon peas`,
+D5_7_Pineapples = `D5_7.Pineapples`,
+D5_7_Rice = `D5_7.Rice`,
+D5_7_Sesame = `D5_7.Sesame`,
+D5_7_Sesbania = `D5_7.Sesbania`,
+D5_7_Sorghum = `D5_7.Sorghum`,
+D5_7_Soyabeans = `D5_7.Soyabeans`,
+D5_7_Spinach = `D5_7.Spinach`,
+D5_7_Sugarcane = `D5_7.Sugarcane`,
+D5_7_Sunflower = `D5_7.Sunflower`,
+D5_7_Sweet_potatoes = `D5_7.Sweet potatoes`,
+D5_7_Tea = `D5_7.Tea`,
+D5_7_Tomatoes = `D5_7.Tomatoes`,
+D5_7_Tree_tomatoes = `D5_7.Tree tomatoes (Tamarillo)`,
+D5_7_Watermelon = `D5_7.Watermelon`,
+D5_7_Wheat = `D5_7.Wheat`,
+D5_7_Yams = `D5_7.Yams`,
+D5_7_Other_sp = `D5_7.Other (specify)`,
+D5_7other = `D5_7other`,
+ppt = `ppt`,
+ppt_Brachiaria_gras = `ppt.Brachiaria grass (Mulato II)`,
+ppt_Common_beans = `ppt.Common beans`,
+ppt_Desmodium = `ppt.Desmodium`,
+ppt_Green_grams = `ppt.Green grams (mung beans)`,
+ppt_Maize = `ppt.Maize`,
+ppt_Soyabeans = `ppt.Soyabeans`,
+seeds = `seeds`,
+seeds_Drought_resistance = `seeds.Drought resistance / tolerant`,
+seeds_Disease_resistance = `seeds.Disease resistance / tolerant`,
+seeds_Pest_resistance = `seeds.Pest resistance / tolerant`,
+seeds_Flood_resistance = `seeds.Flood resistance / tolerant`,
+seeds_High_yielding = `seeds.High yielding`,
+seeds_Early_maturing = `seeds.Early maturing`,
+seeds_Taste = `seeds.Taste or cooking quality`,
+seeds_Soil_suitability = `seeds.Suitability to soil type`,
+seeds_Seed_availability = `seeds.Seed availability / Accessibility`,
+seeds_Compatibility = `seeds.Compatibility with intercropping`,
+E1 = `E1`,
+E2 = `E2`,
+E2_KMD = `E2.KMD`,
+E2_KALRO = `E2.KALRO`,
+E2_Farm_Radio = `E2.Farm Radio`,
+E2_Shamba_shape_up = `E2.Shamba shape-up`,
+E2_Kilimo = `E2.Kilimo`,
+E2_iShamba = `E2.iShamba`,
+E2_Other_sp = `E2.Other (specify)`,
+E2_1 = `E2_1`,
+advisory_channels = `advisory_channels`,
+advisory_channels_TV = `advisory_channels.TV`,
+advisory_channels_Radio = `advisory_channels.Radio`,
+advisory_channels_SMS = `advisory_channels.SMS`,
+advisory_channels_Digital = `advisory_channels.Digital Platforms`,
+advisory_channels_Ext_off = `advisory_channels.Extension officers`,
+advisory_channels_Other_sp = `advisory_channels.Other (specify)`,
+advisory_channels_other = `advisory_channels_other`,
+E3_1 = `E3_1`,
+E3_2 = `E3_2`,
+E3_4 = `E3_4`,
+E3_5 = `E3_5`,
+E3_6 = `E3_6`,
+E3_97 = `E3_97`,
+E5_1 = `E5_1`,
+E5_2 = `E5_2`,
+E5_4 = `E5_4`,
+E5_5 = `E5_5`,
+E5_6 = `E5_6`,
+E5_8 = `E5_8`,
+E6_1 = `E6_1`,
+E6_2 = `E6_2`,
+E6_4 = `E6_4`,
+E6_5 = `E6_5`,
+E6_6 = `E6_6`,
+#E6_7 = `E6_7`,
+E6_8 = `E6_8`,
+E7 = `E7`,
+E71 = `E71`,
+E72 = `E72`,
+E73 = `E73`,
+advisory_decision_period = `advisory_decision_period`,
+service_needs_2024 = `service_needs_2024`,
+service_needs_2024_inputs_loan = `service_needs_2024.Loan for inputs`,
+service_needs_2024_Hired_labor = `service_needs_2024.Hired labor`,
+service_needs_Irrig = `service_needs_2024.Irrigation services`,
+service_needs_training = `service_needs_2024.Technical training`,
+service_needs_2024_Market_access = `service_needs_2024.Market access`,
+service_needs_Insurance = `service_needs_2024.Insurance access`,
+service_needs_Other_sp = `service_needs_2024.Other (specify)`,
+E8 = `E8`,
+E8a = `E8a`,
+E9 = `E9`,
+E9_localized_info = `E9.Provide more localized information`,
+E9_adv_timing = `E9.Improve the timing of advisories to match farming calendar`,
+E9_simpler_language = `E9.Use simpler language or clearer messages`,
+E9_accessible_channels = `E9.Deliver advisories through more accessible channels (e.g. SMS, radio)`,
+E9_actionable_recommendations = `E9.Include more practical or actionable recommendations`,
+E9_adv_frequency = `E9.Increase frequency of advisories`,
+E9_Other_sp = `E9.Other (specify)`,
+E9a = `E9a`,
+A1 = `A1`,
+A2 = `A2`,
+A3 = `A3`,
+B1 = `B1`,
+B1_1 = `B1_1`,
+B2 = `B2`,
+B3 = `B3`,
+B4 = `B4`,
+B5 = `B5`,
+B6 = `B6`,
+B7 = `B7`,
+#B7_other = `B7_other`,
+B8 = `B8`,
+B9 = `B9`,
+B10 = `B10`,
+index = `_index`
+
+  )
+```
+
+```{r}
+#View(ispark_bl_data_clean)
+```
+
+# Generate data dictionary
+
+```{r}
+# Data dictionary
+
+ispark_bl_data_clean_dict <- look_for(ispark_bl_data_clean, labels = TRUE, values = TRUE) #%>%
+  #dplyr::select(-c(missing, value_labels))
+
+ispark_bl_data_clean_dict
+```
+
+# Export data dictionary to CSV
+
+```{r}
+readr::write_csv(ispark_bl_data_clean_dict, "ispark_bl_data_clean_dict.csv")
+```
+
+# Export clean data to CSV
+
+```{r}
+readr::write_csv(ispark_bl_data_clean, "ispark_bl_data_clean.csv")
+```
+
+# Export clean data to STATA
+
+```{r}
+write_dta(ispark_bl_data_clean, "ispark_bl_data_clean.dta")
+```
+
+```{r}
+#names(ispark_bl_data_clean)
+```
+
+# Export clean data to R
+
+```{r}
+save(ispark_bl_data_clean, file = "ispark_bl_data_clean.RData")
+
+#View(ispark_bl_data_clean)
+```

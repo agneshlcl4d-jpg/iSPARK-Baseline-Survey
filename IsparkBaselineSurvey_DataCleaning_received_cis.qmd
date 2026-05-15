@@ -1,0 +1,372 @@
+---
+title: "ISPARK  Baseline Survey - Data Cleaning - received_cis_repeat"
+author: "NjambiW"
+format: html
+editor: visual
+---
+
+## 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+## Clear the environment
+
+```{r}
+
+rm(list = ls())
+
+```
+
+## Loading necessary libraries
+
+```{r, include=FALSE}
+
+# Install pacman if not already installed
+
+if (!requireNamespace("pacman", quietly = TRUE)) install.packages("pacman")
+
+# Load and/or install all required packages using pacman
+
+pacman::p_load(
+  readxl,   # To read Excel files
+  # dplyr,    # For data manipulation
+  sf,       # For spatial (GIS) operations
+  dbscan,    # For density-based spatial clustering
+  tidyverse, Hmisc, labelled, magrittr, datawizard, gtsummary, gt, kableExtra, 
+  flextable, splitstackshape, lubridate, foreign, haven, codebook, summarytools, gsheet, knitr, writexl,
+  leaflet, RColorBrewer, janitor
+)
+# tidyverse includes the dplyr, ggplot2, tidyr, readr, stringr, forcats, tibble packages
+
+```
+
+## Set the working directory
+
+
+
+## Loading livestock repeat sheet
+
+
+
+```{r}
+ispark_bl_received_cis <- iSPARK_Baseline_Survey_2025_08_06_09_46_34_335105_group_name_removed_colName
+
+dim(ispark_bl_received_cis)
+```
+
+```{r}
+# Obtain column names
+
+names(ispark_bl_received_cis)
+```
+
+# Not done: Drop uncleaned/incosistent rows
+
+## Cleaning variables
+
+```{r}
+sort(unique(ispark_bl_received_cis$advisory_channels_index1), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_received_cis$advisory_channels_index2), na.last = TRUE) 
+```
+
+> Convert advisory_channels_index2 to integer.
+
+```{r}
+ispark_bl_received_cis <- ispark_bl_received_cis %>%
+  mutate(
+    advisory_channels_index2 = as.integer(advisory_channels_index2)
+  )
+
+class(ispark_bl_received_cis$advisory_channels_index2)
+
+sort(unique(ispark_bl_received_cis$advisory_channels_index2), na.last = TRUE) 
+```
+
+```{r}
+sort(unique(ispark_bl_received_cis$advisory_channels_name), na.last = TRUE) 
+```
+
+```{r}
+table(ispark_bl_received_cis$advisory_channels_name)
+```
+
+```{r}
+ispark_bl_received_cis |> 
+  select(advisory_channels_index2, advisory_channels_name)  |> 
+  filter(advisory_channels_index2 == 97)
+```
+
+```{r}
+ispark_bl_received_cis |> 
+  select(advisory_channels_index2, advisory_channels_name)  |> 
+  filter(advisory_channels_name == "undefined")
+```
+
+```{r}
+ispark_bl_received_cis %>%
+  filter(advisory_channels_name == "undefined") |> 
+  tabyl(advisory_channels_index2, advisory_channels_name) # From janitor package
+```
+
+> Replace advisory_channels_name == undefined with correct advisory_channels_name using advisory_channels_index2. Standardize advisory_channels_name for which advisory_channels_index2 == 97. Convert advisory_channels_index2 == 97 to factor.
+
+1 TV 2 Radio 3 SMS 4 Digital Platforms 5 Extension officers 6 Print media (e.g. newspapers) 97 Other (specify)
+
+```{r}
+ispark_bl_received_cis <- ispark_bl_received_cis %>%
+  mutate(
+    
+    advisory_channels_name = case_when(
+      advisory_channels_index2 == 1 & advisory_channels_name == "undefined" ~ "TV",
+      advisory_channels_index2 == 2 & advisory_channels_name == "undefined" ~ "Radio",
+      advisory_channels_index2 == 3 & advisory_channels_name == "undefined" ~ "SMS",
+      advisory_channels_index2 == 5 & advisory_channels_name == "undefined" ~ "Extension officers",
+    
+      TRUE ~ advisory_channels_name
+    ),
+    
+    advisory_channels_name = case_when(
+      advisory_channels_name %in% c("AGRI BORA") ~ "agriBORA",
+      advisory_channels_name %in% c("Attended group discussions", "group meetings") ~ "Group meetings",
+      advisory_channels_name %in% c("Physical visits by Trees for the future") ~ "Physical visits by Trees for the Future",
+      advisory_channels_name %in% c("App for YARA") ~ "Yara App",
+      
+      TRUE ~ advisory_channels_name
+    ),
+
+    advisory_channels_name = factor(advisory_channels_name)
+    
+  )
+
+sort(unique(ispark_bl_received_cis$advisory_channels_name), na.last = TRUE) 
+```
+
+```{r}
+# Multi-select
+
+#sort(unique(ispark_bl_received_cis$E4_1), na.last = TRUE) 
+```
+
+```{r}
+# Obtain names of columns starting with "E4_1."
+
+colnames_E4_1 <- ispark_bl_received_cis%>%
+  select(starts_with("E4_1.")) %>%
+  names()
+colnames_E4_1
+```
+
+```{r}
+# Create a vector of column names starting with E4_1.
+# Apply the class and sort(unique()) functions to each column
+
+results_E4_1 <- lapply(colnames_E4_1, function(col) {
+  
+  # Get the class of the column
+  
+  col_class_E4_1 <- class(ispark_bl_received_cis[[col]])
+  
+  # Get sorted unique values, with NA values last
+  
+  sorted_uv_E4_1 <- sort(unique(ispark_bl_received_cis[[col]]), na.last = TRUE)
+  
+  # Combine and return results as a list
+  
+  list(class_E4_1 = col_class_E4_1, sorted_unique_E4_1 = sorted_uv_E4_1)
+})
+
+# Assign names to the results for clarity
+
+names(results_E4_1) <- colnames_E4_1
+
+# Print the results
+
+results_E4_1
+```
+
+# Not cleaned
+
+```{r}
+sort(unique(ispark_bl_received_cis$E4_1other), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_received_cis$`_index`), na.last = TRUE)
+```
+
+```{r}
+sort(unique(ispark_bl_received_cis$`_parent_index`), na.last = TRUE)
+```
+
+```{r}
+# Obtain column names
+
+names(ispark_bl_received_cis)
+```
+
+> Convert index and parent index into string
+
+```{r}
+ispark_bl_received_cis <- ispark_bl_received_cis |> 
+  mutate(
+    `_index` = as.character(`_index`),
+    `_parent_index` = as.character(`_parent_index`)
+    )
+
+sort(unique(ispark_bl_received_cis$`_parent_index`), na.last = TRUE) 
+
+sort(unique(ispark_bl_received_cis$`_index`), na.last = TRUE) 
+```
+
+# Drop cases for which consent == No, A1 != Kisumu, C1 \> 20
+
+```{r}
+# Load cases to drop
+
+ispark_bl_rows_to_drop <- read_excel("C:/Users/awanjau/OneDrive - CGIAR/Alliance/Alliance_2024/Ispark/iSPARK_BaselineSurvey_DataCleaning_Folder2/iSPARK_BaselineSurvey_DataCleaning_ParentData_WithAllIds/ispark_bl_rows_to_drop.xlsx")
+dim(ispark_bl_rows_to_drop)
+```
+
+```{r}
+ispark_bl_received_cis <- ispark_bl_received_cis |> 
+  filter(!(`_parent_index` %in% ispark_bl_rows_to_drop$`_index`))
+
+dim(ispark_bl_received_cis)
+```
+
+# Column names and labels
+
+```{r}
+column_labels <- c(
+  advisory_channels_index1 = "Position of this advisory_channels in the selected list",
+advisory_channels_index2 = "Advisory channels code or choices value selected at this position",
+advisory_channels_name = "Advisory channels name",
+E4_1 = "E4.1 What types of agro-advisory information did your household receive through ${advisory_channels_name} in 2024?",
+`E4_1.Crop Management` = "E4_1.Crop Management",
+`E4_1.Pest and Disease Control` = "E4_1.Pest and Disease Control",
+`E4_1.Weather and Climate Information` = "E4_1.Weather and Climate Information",
+`E4_1.Market Prices and Trends` = "E4_1.Market Prices and Trends",
+`E4_1.Soil Fertility and Fertilizer Use` = "E4_1.Soil Fertility and Fertilizer Use",
+`E4_1.Post-Harvest Handling and Storage` = "E4_1.Post-Harvest Handling and Storage",
+`E4_1.Input Availability and Use` = "E4_1.Input Availability and Use",
+`E4_1.Credit and Financial Services` = "E4_1.Credit and Financial Services",
+`E4_1.Irrigation and Water Management` = "E4_1.Irrigation and Water Management",
+`E4_1.Intercropping` = "E4_1.Intercropping",
+`E4_1.Land Preparation and Planting Methods` = "E4_1.Land Preparation and Planting Methods",
+`E4_1.Livestock Management` = "E4_1.Livestock Management",
+`E4_1.Other (specify)` = "E4_1.Other (specify)",
+E4_1other = "E4.11 If not listed above, please specify any other type of agro-advisory information your household received through ${advisory_channels_name} in 2024.",
+`_id` = "_id",
+`_uuid` = "_uuid",
+`_submission_time` = "_submission_time",
+`_index` = "_index",
+`_parent_table_name` = "_parent_table_name",
+`_parent_index` = "_parent_index",
+`_tags` = "_tags",
+`_notes` = "_notes",
+`_version` = "_version",
+`_duration` = "_duration",
+`_submitted_by` = "_submitted_by",
+`_xform_id` = "_xform_id"
+
+)
+
+```
+
+# Set column labels
+
+```{r}
+ispark_bl_received_cis <- ispark_bl_received_cis %>%
+  set_variable_labels(.labels = column_labels)
+
+#View(ispark_bl_received_cis)
+```
+
+# Drop columns
+
+```{r}
+# Drop un-necessary columns
+
+ispark_bl_received_cis_clean <- ispark_bl_received_cis %>%
+  select(-c(
+     "_id", "_uuid", "_submission_time", "_parent_table_name", "_tags",  "_notes",  "_version", "_duration",  "_submitted_by", "_xform_id"  
+  ))
+  
+# Check data dimension after dropping columns
+
+dim(ispark_bl_received_cis_clean) 
+```
+
+```{r}
+names(ispark_bl_received_cis_clean)
+```
+
+# Rename columns
+
+```{r}
+ispark_bl_received_cis_clean <- ispark_bl_received_cis_clean %>%
+  rename(
+    
+    index = `_index`,
+    parent_index = `_parent_index`,
+    E4_1_Crop_mgt = `E4_1.Crop Management`,
+    E4_1_Pest_ctrl = `E4_1.Pest and Disease Control`,
+    E4_1_Weather_info = `E4_1.Weather and Climate Information`,
+    E4_1_Mkt_prices = `E4_1.Market Prices and Trends`,
+    E4_1_Soil_fert = `E4_1.Soil Fertility and Fertilizer Use`,
+    E4_1_Post_Harvest = `E4_1.Post-Harvest Handling and Storage`,
+    E4_1_Input_avail = `E4_1.Input Availability and Use`,
+    E4_1_Input_avail = `E4_1.Input Availability and Use`,
+    E4_1_Credit = `E4_1.Credit and Financial Services`,
+    E4_1_Irrigation = `E4_1.Irrigation and Water Management`,
+    E4_1_Intercropping = `E4_1.Intercropping`,
+    E4_1_Land_prep = `E4_1.Land Preparation and Planting Methods`,
+    E4_1_Livestock = `E4_1.Livestock Management`,
+    E4_1_Other_sp = `E4_1.Other (specify)`,
+    E4_1_other = E4_1other
+      )
+
+names(ispark_bl_received_cis_clean)
+```
+
+# Generate data dictionary
+
+```{r}
+# Data dictionary
+
+ispark_bl_received_cis_clean_dict <- look_for(ispark_bl_received_cis_clean, labels = TRUE, values = TRUE) #%>%
+  #dplyr::select(-c(missing, value_labels))
+
+kable(ispark_bl_received_cis_clean_dict)
+```
+
+# Export data dictionary to CSV
+
+```{r}
+#readr::write_csv(ispark_bl_inorg_fert_clean_dict, "ispark_bl_inorg_fert_clean_dict.csv")
+```
+
+# Export clean data to CSV
+
+```{r}
+readr::write_csv(ispark_bl_received_cis_clean, "ispark_bl_received_cis_clean.csv")
+```
+
+# Export clean data to STATA
+
+```{r}
+write_dta(ispark_bl_received_cis_clean, "ispark_bl_received_cis_clean.dta")
+```
+
+# Export clean data to R
+
+```{r}
+save(ispark_bl_received_cis_clean, file = "ispark_bl_received_cis_clean.RData")
+
+#View(ispark_bl_received_cis_clean)
+```
